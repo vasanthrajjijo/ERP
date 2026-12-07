@@ -10,6 +10,9 @@ backend/__pycache__/
 
 backend/shiv_erp.db
 backend/.env
+*.db
+.pytest_cache/
+backend/.pytest_cache/
 
 # =====================
 # Node (Frontend)
