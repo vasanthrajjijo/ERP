@@ -116,12 +116,23 @@ def users(db: Session = Depends(get_db), user: User = Depends(get_current_user))
 @router.get("/work-centers")
 def work_centers(db: Session = Depends(get_db),
                  _=Depends(require_permission("Manufacturing", "view"))):
-    return [{"id": w.id, "name": w.name, "capacity_per_hour": w.capacity_per_hour}
-            for w in db.query(WorkCenter).all()]
+    return [{
+        "id": w.id,
+        "name": w.name,
+        "village_cluster": getattr(w, "village_cluster", "") or "",
+        "active_artisans": getattr(w, "active_artisans", 1) or 1,
+        "capacity_per_hour": w.capacity_per_hour,
+    } for w in db.query(WorkCenter).all()]
 
 
 @router.post("/work-centers", status_code=201)
 def add_work_center(body: WorkCenterIn, db: Session = Depends(get_db),
                     _=Depends(require_permission("Manufacturing", "create"))):
     w = WorkCenter(**body.model_dump()); db.add(w); db.commit(); db.refresh(w)
-    return {"id": w.id, "name": w.name, "capacity_per_hour": w.capacity_per_hour}
+    return {
+        "id": w.id,
+        "name": w.name,
+        "village_cluster": w.village_cluster,
+        "active_artisans": w.active_artisans,
+        "capacity_per_hour": w.capacity_per_hour,
+    }

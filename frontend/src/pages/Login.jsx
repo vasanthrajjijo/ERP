@@ -112,25 +112,25 @@ export default function Login() {
 
         {/* Brand */}
         <div className="relative z-10">
-          <div className="font-display text-5xl text-white leading-none tracking-tight">shiv</div>
-          <div className="text-rose-300 text-xs tracking-[0.35em] uppercase mt-2 font-medium">furniture works</div>
+          <div className="font-display text-5xl text-white leading-none tracking-tight">kottravai</div>
+          <div className="text-rose-300 text-xs tracking-[0.3em] uppercase mt-2 font-medium">rural artisan cluster erp</div>
         </div>
 
         {/* Hero copy */}
         <div className="relative z-10">
           <div className="inline-block px-3 py-1 rounded-full bg-white/10 text-rose-300 text-[10px] tracking-[0.2em] uppercase font-semibold mb-5">
-            Enterprise Resource Planning
+            AI-Powered Village Cluster ERP
           </div>
           <h1 className="font-display text-6xl text-white leading-[1.05]">
-            From<br />Demand<br />to Delivery.
+            From<br />Village Craft<br />to Market.
           </h1>
           <p className="text-rose-200/70 mt-5 max-w-xs text-[15px] leading-relaxed">
-            Sales, procurement, manufacturing and inventory — orchestrated as one connected, intelligent system.
+            Orders, raw materials, artisan attendance, piece-rate wages, quality and AI insights — unified for rural clusters.
           </p>
 
           {/* Feature pills */}
           <div className="flex flex-wrap gap-2 mt-8">
-            {['Make To Stock', 'Make To Order', 'AI Insights', 'RBAC', 'Audit Trail'].map(t => (
+            {['Artisan Wages', 'Cluster QC', 'EWMA AI', 'RBAC', 'Audit Trail'].map(t => (
               <span key={t} className="px-3 py-1 rounded-full bg-white/10 text-rose-300/80 text-xs font-medium">
                 {t}
               </span>
@@ -139,7 +139,7 @@ export default function Login() {
         </div>
 
         <div className="relative z-10 text-rose-400/40 text-[11px]">
-          Shiv Furniture Works · Powered by AI · 2026
+          Kottravai Artisan Cluster Platform · AI & E-Commerce · 2026
         </div>
       </div>
 
@@ -148,8 +148,8 @@ export default function Login() {
         <div className="w-full max-w-sm">
           {/* Mobile brand */}
           <div className="md:hidden mb-8">
-            <div className="font-display text-3xl text-burgundy-800">shiv</div>
-            <div className="text-ink-400 text-xs tracking-widest uppercase">furniture works</div>
+            <div className="font-display text-3xl text-burgundy-800">kottravai</div>
+            <div className="text-ink-400 text-xs tracking-widest uppercase">rural artisan cluster erp</div>
           </div>
 
           <h2 className="font-display text-3xl text-ink-900 mb-1">Welcome back</h2>
@@ -176,7 +176,7 @@ export default function Login() {
           </form>
 
           <p className="text-center text-sm text-ink-400 mt-5">
-            New to Shiv ERP?{' '}
+            New to Kottravai ERP?{' '}
             <Link to="/signup" className="text-burgundy-800 font-medium hover:underline">Create an account</Link>
           </p>
 

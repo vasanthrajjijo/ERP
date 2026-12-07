@@ -101,10 +101,14 @@ def test_rbac_and_customer_idor_isolation(client):
     c1_hdr = _login(client, "custuser1", "Cust@1234")
     c2_hdr = _login(client, "custuser2", "Cust@1234")
 
-    # Customer cannot view vendors, BoMs, or AI
+    # Customer cannot view vendors, BoMs, AI, or internal PDF reports
     assert client.get("/api/vendors", headers=c1_hdr).status_code == 403
     assert client.get("/api/boms", headers=c1_hdr).status_code == 403
     assert client.get("/api/ai/forecast", headers=c1_hdr).status_code == 403
+    assert client.get("/api/reports", headers=c1_hdr).status_code == 403
+    assert client.get("/api/reports/executive.pdf", headers=c1_hdr).status_code == 403
+    assert client.get("/api/reports", headers=admin_hdr).status_code == 200
+    assert client.get("/api/reports/executive.pdf", headers=admin_hdr).status_code == 200
 
     o1 = client.post("/api/sales-orders/place-order", headers=c1_hdr, json={
         "lines": [{"product_id": prod["id"], "ordered_qty": 2}]
@@ -250,3 +254,275 @@ def test_analytics_qc_and_invoicing_workflow(client):
     assert p2.status_code == 201
     assert p2.json()["status"] == "Paid"
     assert p2.json()["balance_due"] == 0.0
+
+
+def test_artisans_attendance_payroll_qc_rework_stages_and_ai_chat(client):
+    admin_hdr = _login(client, "adminuser", "Admin@123")
+
+    # Create cluster work center, raw material, craft product, BoM, and MO
+    wc = client.post("/api/work-centers", headers=admin_hdr, json={
+        "name": "Kanchipuram Loom Shed", "village_cluster": "Kanchipuram Handloom Cluster",
+        "active_artisans": 4, "capacity_per_hour": 3.0,
+    })
+    assert wc.status_code == 201
+    wc_id = wc.json()["id"]
+
+    yarn = client.post("/api/products", headers=admin_hdr, json={
+        "name": "Organic Cotton Yarn", "sales_price": 200, "cost_price": 100, "on_hand_qty": 100
+    }).json()
+    stole = client.post("/api/products", headers=admin_hdr, json={
+        "name": "Natural-Dyed Cotton Stole", "sales_price": 1650, "cost_price": 900, "on_hand_qty": 0
+    }).json()
+    bom = client.post("/api/boms", headers=admin_hdr, json={
+        "finished_product_id": stole["id"], "quantity": 1,
+        "components": [{"component_id": yarn["id"], "quantity": 2}],
+        "operations": [{"name": "Pit-Loom Weaving", "work_center_id": wc_id, "duration_minutes": 90}],
+    }).json()
+    mo = client.post("/api/manufacturing-orders", headers=admin_hdr, json={
+        "finished_product_id": stole["id"], "bom_id": bom["id"], "quantity": 4
+    }).json()
+    client.post(f"/api/manufacturing-orders/{mo['id']}/confirm", headers=admin_hdr)
+
+    # Create Artisan (Hybrid wage: daily=400, piece=100)
+    art = client.post("/api/artisans", headers=admin_hdr, json={
+        "name": "Kavitha Devi", "phone": "+91 9443011001",
+        "village_cluster": "Kanchipuram Handloom Cluster", "work_center_id": wc_id,
+        "primary_skill": "Handloom Weaving", "wage_model": "Hybrid",
+        "daily_rate": 400.0, "piece_rate_default": 100.0, "upi_id": "kavitha@okaxis",
+    })
+    assert art.status_code == 201
+    art_id = art.json()["id"]
+
+    # Stage-by-stage Work Order update assigning artisan
+    wo_id = mo["work_orders"][0]["id"]
+    st_up = client.post(f"/api/manufacturing-orders/{mo['id']}/work-orders/{wo_id}/status", headers=admin_hdr, json={
+        "status": "In-Progress", "assigned_artisan_id": art_id
+    })
+    assert st_up.status_code == 200
+    assert st_up.json()["status"] == "In-Progress"
+    assert st_up.json()["work_orders"][0]["assigned_artisan"] == "Kavitha Devi"
+    st_done = client.post(f"/api/manufacturing-orders/{mo['id']}/work-orders/{wo_id}/status", headers=admin_hdr, json={
+        "status": "Done"
+    })
+    assert st_done.status_code == 200
+    assert st_done.json()["work_orders"][0]["status"] == "Done"
+
+    # Produce MO
+    assert client.post(f"/api/manufacturing-orders/{mo['id']}/produce", headers=admin_hdr).status_code == 200
+
+    # Attendance: 1 Present (1.0) + 1 Half-Day (0.5) = 1.5 days => base_wage = 600.0
+    assert client.post("/api/artisans/attendance/bulk", headers=admin_hdr, json={
+        "date": "2026-12-06",
+        "records": [{"artisan_id": art_id, "shift": "Full Day", "status": "Present"}],
+    }).status_code == 200
+    assert client.post("/api/artisans/attendance/bulk", headers=admin_hdr, json={
+        "date": "2026-12-07",
+        "records": [{"artisan_id": art_id, "shift": "Half Day", "status": "Half-Day"}],
+    }).status_code == 200
+
+    # Work log: 5 units @ 100 = 500 piece_earnings, 1 defective unit => 50% * 100 = 50 deduction
+    wl = client.post("/api/artisans/work-logs", headers=admin_hdr, json={
+        "artisan_id": art_id, "mo_id": mo["id"], "work_order_id": wo_id,
+        "work_date": "2026-12-07", "units_completed": 5, "defective_units": 1,
+    })
+    assert wl.status_code == 201
+
+    # Calculate Payroll: 600 + 500 - 50 = 1050.0
+    calc = client.post("/api/artisans/payouts/calculate", headers=admin_hdr, json={
+        "period_start": "2026-12-01", "period_end": "2026-12-07", "artisan_id": art_id
+    })
+    assert calc.status_code == 201
+    payout = calc.json()[0]
+    assert payout["days_worked"] == 1.5
+    assert payout["base_wage"] == 600.0
+    assert payout["piece_earnings"] == 500.0
+    assert payout["defect_deduction"] == 50.0
+    assert payout["net_payable"] == 1050.0
+
+    # Disburse payout
+    paid = client.post(f"/api/artisans/payouts/{payout['id']}/pay", headers=admin_hdr, json={"payment_method": "UPI"})
+    assert paid.status_code == 200
+    assert paid.json()["status"] == "Paid"
+
+    # Failed QC inspection -> metrics + 1-click Rework MO
+    qc = client.post("/api/quality", headers=admin_hdr, json={
+        "mo_id": mo["id"], "artisan_id": art_id, "batch_code": "BATCH-KANCHI-01",
+        "status": "Failed", "defect_category": "Dye / Color Bleed",
+        "rework_required": True, "inspected_qty": 4, "defects_found": 1,
+        "notes": "Uneven indigo vat dip",
+    })
+    assert qc.status_code == 201
+    qc_id = qc.json()["id"]
+
+    metrics = client.get("/api/quality/metrics", headers=admin_hdr)
+    assert metrics.status_code == 200
+    assert metrics.json()["failed"] == 1
+    assert metrics.json()["by_defect_category"][0]["category"] == "Dye / Color Bleed"
+
+    rw = client.post(f"/api/quality/{qc_id}/create-rework-mo", headers=admin_hdr)
+    assert rw.status_code == 201
+    assert rw.json()["quantity"] == 1.0
+    assert rw.json()["source"].startswith("QC:")
+
+    # Live AI Chat & Artisan Insights
+    art_ai = client.get("/api/ai/artisans", headers=admin_hdr)
+    assert art_ai.status_code == 200
+    assert art_ai.json()["summary"]["active_artisans"] == 1
+
+    chat_wages = client.post("/api/ai/chat", headers=admin_hdr, json={
+        "message": "Summarize today's cluster attendance & pending wages"
+    })
+    assert chat_wages.status_code == 200
+    assert "Kanchipuram Handloom Cluster" in chat_wages.json()["reply"]
+
+    chat_qc = client.post("/api/ai/chat", headers=admin_hdr, json={
+        "message": "Which craft line has the highest defect rate?"
+    })
+    assert chat_qc.status_code == 200
+    assert "Dye / Color Bleed" in chat_qc.json()["reply"]
+
+
+def test_craft_passport_public_no_pii_and_ai_copilot_actions(client):
+    from datetime import datetime, timezone
+    from app.models.stock import StockLedger
+    from app.models.audit import AuditLog
+
+    admin_hdr = _login(client, "adminuser", "Admin@123")
+    c1_hdr = _login(client, "custuser1", "Cust@1234")
+
+    # Clusters, Vendor, Raw Material, Craft Product, BoM
+    wc_busy = client.post("/api/work-centers", headers=admin_hdr, json={
+        "name": "Kanchipuram Loom Shed A", "village_cluster": "Kanchipuram Handloom Cluster",
+        "active_artisans": 2, "capacity_per_hour": 2.0,
+    }).json()
+    wc_idle = client.post("/api/work-centers", headers=admin_hdr, json={
+        "name": "Kanchipuram Loom Shed B", "village_cluster": "Kanchipuram Handloom Reserve",
+        "active_artisans": 2, "capacity_per_hour": 2.0,
+    }).json()
+    vendor = client.post("/api/vendors", headers=admin_hdr, json={
+        "name": "Coimbatore Organic Mills", "lead_time_days": 5, "address": "Coimbatore, TN",
+    }).json()
+    yarn = client.post("/api/products", headers=admin_hdr, json={
+        "name": "Organic Silk Yarn", "sales_price": 300, "cost_price": 150,
+        "on_hand_qty": 2, "vendor_id": vendor["id"], "procurement_type": "Purchase",
+    }).json()
+    basket = client.post("/api/products", headers=admin_hdr, json={
+        "name": "Woven Bamboo Basket", "sales_price": 1200, "cost_price": 600, "on_hand_qty": 1,
+    }).json()
+    bom = client.post("/api/boms", headers=admin_hdr, json={
+        "finished_product_id": basket["id"], "quantity": 1,
+        "components": [{"component_id": yarn["id"], "quantity": 1}],
+        "operations": [{"name": "Handloom Weaving", "work_center_id": wc_busy["id"], "duration_minutes": 180}],
+    }).json()
+
+    # Artisans with sensitive PII (phone & UPI ID)
+    meena = client.post("/api/artisans", headers=admin_hdr, json={
+        "name": "Meena Devi", "phone": "+91 9876500111",
+        "village_cluster": "Kanchipuram Handloom Cluster", "work_center_id": wc_busy["id"],
+        "primary_skill": "Handloom Weaving", "wage_model": "Hybrid",
+        "daily_rate": 450.0, "piece_rate_default": 90.0, "upi_id": "meenasecret@okicici",
+    }).json()
+    selvi = client.post("/api/artisans", headers=admin_hdr, json={
+        "name": "Selvi R", "phone": "+91 9876500222",
+        "village_cluster": "Kanchipuram Handloom Reserve", "work_center_id": wc_idle["id"],
+        "primary_skill": "Handloom Weaving", "wage_model": "Hybrid",
+        "daily_rate": 450.0, "piece_rate_default": 90.0, "upi_id": "selvi@okicici",
+    }).json()
+
+    # Create MO assigned to wc_busy (2 stages so wc_busy is overloaded) and mark Selvi present while Meena absent
+    mo = client.post("/api/manufacturing-orders", headers=admin_hdr, json={
+        "finished_product_id": basket["id"], "bom_id": bom["id"], "quantity": 2,
+        "work_orders": [
+            {"operation": "Warp Prep", "work_center_id": wc_busy["id"], "expected_duration": 180, "real_duration": 0},
+            {"operation": "Final Weaving", "work_center_id": wc_busy["id"], "expected_duration": 180, "real_duration": 0},
+        ],
+    }).json()
+    client.post(f"/api/manufacturing-orders/{mo['id']}/confirm", headers=admin_hdr)
+
+    today_str = datetime.now(timezone.utc).date().isoformat()
+    client.post("/api/artisans/attendance/bulk", headers=admin_hdr, json={
+        "date": today_str,
+        "records": [
+            {"artisan_id": meena["id"], "shift": "Full Day", "status": "Absent"},
+            {"artisan_id": selvi["id"], "shift": "Full Day", "status": "Present"},
+        ],
+    })
+
+    # Passed & Failed QC batches -> Public Craft Passport (zero auth, zero PII)
+    client.post("/api/quality", headers=admin_hdr, json={
+        "mo_id": mo["id"], "artisan_id": meena["id"], "batch_code": "BATCH-FAIL-01",
+        "status": "Failed", "defect_category": "Weave / Surface Flaw",
+        "rework_required": True, "inspected_qty": 2, "defects_found": 1,
+    })
+    assert client.get("/api/public/passport/BATCH-FAIL-01").status_code == 404
+
+    client.post("/api/quality", headers=admin_hdr, json={
+        "mo_id": mo["id"], "artisan_id": meena["id"], "batch_code": "BATCH-PASS-01",
+        "status": "Passed", "defect_category": "None",
+        "rework_required": False, "inspected_qty": 10, "defects_found": 0,
+    })
+    passport = client.get("/api/public/passport/BATCH-PASS-01")
+    assert passport.status_code == 200
+    pdata = passport.json()
+    assert pdata["product_name"] == "Woven Bamboo Basket"
+    assert pdata["quality_score"] == 100.0
+    assert pdata["fair_wage_certified"] is True
+    assert pdata["raw_materials"][0]["name"] == "Organic Silk Yarn"
+    assert pdata["artisans"][0]["first_name"] == "Meena"
+    assert "9876500111" not in passport.text
+    assert "meenasecret@okicici" not in passport.text
+    assert "Devi" not in passport.text
+
+    # Rebalance recommendation + 1-click Rebalance MO
+    art_ai = client.get("/api/ai/artisans", headers=admin_hdr).json()
+    recs = art_ai["rebalance_recommendations"]
+    assert len(recs) >= 1
+    assert recs[0]["mo_id"] == mo["id"]
+    assert recs[0]["target_work_center_id"] == wc_idle["id"]
+
+    reb = client.post("/api/ai/rebalance-mo", headers=admin_hdr, json={
+        "mo_id": mo["id"], "target_work_center_id": wc_idle["id"], "reason": "Test rebalance"
+    })
+    assert reb.status_code == 200
+    assert reb.json()["updated_work_orders"] == 2
+    assert all(w["work_center_id"] == wc_idle["id"] for w in reb.json()["mo"]["work_orders"])
+    with SessionLocal() as db:
+        assert db.query(AuditLog).filter(AuditLog.record_ref == mo["reference"], AuditLog.field_changed == "work_center_id").first()
+
+    # Seed outflow on yarn so EWMA runout_days < lead_time_days, then 1-click Auto-Draft PO
+    with SessionLocal() as db:
+        db.add(StockLedger(
+            product_id=yarn["id"], qty_delta=-10.0, balance_after=2.0,
+            source_type="MO", source_ref="MO-CONSUMP", note="Historical weaving usage",
+        ))
+        db.commit()
+
+    assert client.post("/api/ai/auto-draft-po", headers=c1_hdr, json={}).status_code == 403
+    draft_po = client.post("/api/ai/auto-draft-po", headers=admin_hdr, json={})
+    assert draft_po.status_code == 201
+    assert draft_po.json()["count"] >= 1
+    created = draft_po.json()["created_pos"][0]
+    assert created["status"] == "Draft"
+    assert created["source"] == "AI:AutoDraft"
+    assert created["vendor_id"] == vendor["id"]
+
+    # Smart Field Note parser: work_log + attendance_bulk
+    p_wl = client.post("/api/ai/parse-field-note", headers=admin_hdr, json={
+        "note": "Meena Devi completed 12 woven baskets today, 1 defect"
+    })
+    assert p_wl.status_code == 200
+    assert p_wl.json()["intent"] == "work_log"
+    assert p_wl.json()["payload"]["artisan_id"] == meena["id"]
+    assert p_wl.json()["payload"]["units_completed"] == 12.0
+    assert p_wl.json()["payload"]["defective_units"] == 1.0
+    assert p_wl.json()["payload"]["mo_id"] == mo["id"]
+
+    p_att = client.post("/api/ai/parse-field-note", headers=admin_hdr, json={
+        "note": "Mark all Kanchipuram weavers present today"
+    })
+    assert p_att.status_code == 200
+    assert p_att.json()["intent"] == "attendance_bulk"
+    assert p_att.json()["payload"]["status"] == "Present"
+    assert len(p_att.json()["payload"]["records"]) == 2
+
+

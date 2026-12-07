@@ -15,6 +15,7 @@ const ROLE_PERMS = {
   ]),
   'Manufacturing Administrator': new Set([
     'Manufacturing:view','Manufacturing:create','Manufacturing:edit','Manufacturing:delete','Manufacturing:approve',
+    'Artisans:view','Artisans:create','Artisans:edit','Artisans:delete','Artisans:approve',
     'Product:view','Product:create','Product:edit',
     'Inventory:view','Inventory:create','Inventory:edit',
     'Sales:view','Purchase:view','Reports:view','Analytics:view',
@@ -22,14 +23,15 @@ const ROLE_PERMS = {
   'Inventory Manager': new Set([
     'Inventory:view','Inventory:create','Inventory:edit','Inventory:delete','Inventory:approve',
     'Product:view','Product:create','Product:edit',
+    'Artisans:view',
     'Purchase:view','Purchase:create','Manufacturing:view','Reports:view','Analytics:view',
   ]),
   'Business Owner': new Set([
-    'Sales:view','Purchase:view','Manufacturing:view','Product:view',
+    'Sales:view','Purchase:view','Manufacturing:view','Product:view','Artisans:view',
     'Inventory:view','Reports:view','Analytics:view','AuditLogs:view',
   ]),
   'Normal User': new Set([
-    'Sales:view','Purchase:view','Manufacturing:view','Product:view','Inventory:view',
+    'Sales:view','Purchase:view','Manufacturing:view','Product:view','Inventory:view','Artisans:view',
   ]),
   'Customer': new Set([
     'Sales:view','Sales:create','Product:view',

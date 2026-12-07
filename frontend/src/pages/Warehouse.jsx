@@ -52,7 +52,9 @@ export default function Warehouse() {
               <DataTable rows={products} columns={[
                 { key: 'photo', label: '', render: r => (
                   <div className="w-8 h-8 rounded overflow-hidden border border-line bg-white">
-                    <img src={r.photo || getProductImage(r.name, null, r.id)} alt={r.name} className="w-full h-full object-cover" />
+                    <img src={getProductImage(r.name, r.photo, r.id)} alt={r.name}
+                      onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = getProductImage(r.name, null, r.id) }}
+                      className="w-full h-full object-cover" />
                   </div>
                 )},
                 { key: 'reference', label: 'Reference', mono: true },
@@ -92,7 +94,9 @@ export default function Warehouse() {
           <div className="flex flex-col h-full space-y-6 pb-20">
             <div className="bg-paper-50 p-4 rounded-xl border border-line flex items-center gap-4">
               <div className="w-16 h-16 rounded-lg overflow-hidden border border-line bg-white shrink-0">
-                <img src={adjust.photo || getProductImage(adjust.name, null, adjust.id)} alt={adjust.name} className="w-full h-full object-cover" />
+                <img src={getProductImage(adjust.name, adjust.photo, adjust.id)} alt={adjust.name}
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = getProductImage(adjust.name, null, adjust.id) }}
+                  className="w-full h-full object-cover" />
               </div>
               <div>
                 <div className="font-mono text-xs text-ink-500 mb-0.5">{adjust.reference}</div>

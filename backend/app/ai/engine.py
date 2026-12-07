@@ -1,7 +1,7 @@
 """InsightEngine — runs all analyzers and persists AiInsight / VendorScore rows."""
 from sqlalchemy.orm import Session
 from app.models.intelligence import AiInsight, VendorScore
-from app.ai import forecasting, vendor, manufacturing_risk, health
+from app.ai import forecasting, vendor, manufacturing_risk, health, artisan_insights
 
 
 def regenerate(db: Session) -> dict:
@@ -43,6 +43,17 @@ def regenerate(db: Session) -> dict:
             detail=f"{b['queued_hours']}h queued", metric=b["queued_minutes"],
         ))
 
+    # Artisan cluster insights
+    art = artisan_insights.analyze_clusters(db)
+    for m in art["mentoring_alerts"]:
+        db.add(AiInsight(
+            category="artisan", severity="warning",
+            title=f"Skill Coaching — {m['artisan']}",
+            detail=m["recommendation"],
+            metric=m["defect_rate_pct"],
+            ref_type="artisan", ref_id=m["artisan_id"],
+        ))
+
     h = health.compute(db)
     db.add(AiInsight(
         category="health", severity="info",
@@ -52,4 +63,4 @@ def regenerate(db: Session) -> dict:
         metric=h["overall_score"],
     ))
     db.commit()
-    return {"health": h, "manufacturing": risk}
+    return {"health": h, "manufacturing": risk, "artisan_insights": art}

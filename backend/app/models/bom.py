@@ -7,6 +7,8 @@ class WorkCenter(Base):
     __tablename__ = "work_centers"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120), index=True)
+    village_cluster: Mapped[str] = mapped_column(String(120), default="")
+    active_artisans: Mapped[int] = mapped_column(Integer, default=1)
     capacity_per_hour: Mapped[float] = mapped_column(Float, default=1.0)
 
 

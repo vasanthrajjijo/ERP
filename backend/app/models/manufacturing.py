@@ -48,9 +48,11 @@ class MoWorkOrder(Base):
     mo_id: Mapped[int] = mapped_column(ForeignKey("manufacturing_orders.id"))
     operation: Mapped[str] = mapped_column(String(120))
     work_center_id: Mapped[int | None] = mapped_column(ForeignKey("work_centers.id"), nullable=True)
+    assigned_artisan_id: Mapped[int | None] = mapped_column(ForeignKey("artisans.id"), nullable=True)
     expected_duration: Mapped[int] = mapped_column(Integer, default=0)  # minutes, scaled by MO qty
     real_duration: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(30), default="Pending")
 
     mo: Mapped["ManufacturingOrder"] = relationship(back_populates="work_orders")
     work_center = relationship("WorkCenter")
+    assigned_artisan = relationship("Artisan")

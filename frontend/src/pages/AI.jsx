@@ -1,15 +1,28 @@
 import { useEffect, useState, useRef } from 'react'
-import api from '../api'
-import { PageHeader, Chip, Spinner, Avatar } from '../components/ui'
+import { useNavigate } from 'react-router-dom'
+import api, { money } from '../api'
+import { useAuth } from '../auth'
+import { useFeedback } from '../components/FeedbackContext'
+import { PageHeader, Chip, Spinner, Avatar, ProgressBar } from '../components/ui'
 
 const SEV = { critical: 'danger', warning: 'warning', info: 'info' }
 
-function InsightCard({ title, icon, children, glow = false }) {
+const SUGGESTED_PROMPTS = [
+  'Which raw materials will run out this week?',
+  "Summarize today's cluster attendance & pending wages",
+  'Which craft line has the highest defect rate?',
+  'Show production bottlenecks & ETAs',
+]
+
+function InsightCard({ title, icon, children, glow = false, action = null }) {
   return (
     <div className={`card p-6 relative overflow-hidden ${glow ? 'ring-1 ring-burgundy-800/30 shadow-lg shadow-burgundy-900/5' : ''}`}>
       {glow && <div className="absolute -right-20 -top-20 w-40 h-40 bg-rose-200/40 blur-3xl rounded-full" />}
-      <div className="flex items-center gap-2 text-sm font-bold text-ink-900 uppercase tracking-wider mb-5 relative z-10">
-        <span className="text-lg">{icon}</span> {title}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-5 relative z-10">
+        <div className="flex items-center gap-2 text-sm font-bold text-ink-900 uppercase tracking-wider">
+          <span className="text-lg">{icon}</span> {title}
+        </div>
+        {action}
       </div>
       <div className="relative z-10">{children}</div>
     </div>
@@ -18,19 +31,26 @@ function InsightCard({ title, icon, children, glow = false }) {
 
 function AIChat() {
   const [msgs, setMsgs] = useState([
-    { role: 'ai', text: 'Hello! I am Shiv AI. I continuously monitor your inventory, production, and sales. How can I help you today?' }
+    { role: 'ai', text: 'Vanakkam! I am Kottravai AI. Ask me about raw material runout, artisan attendance, pending wages, QC defects, or production ETAs.' }
   ])
   const [input, setInput] = useState('')
+  const [sending, setSending] = useState(false)
   const endRef = useRef(null)
 
-  const send = (e) => {
-    e.preventDefault()
-    if (!input.trim()) return
-    setMsgs([...msgs, { role: 'user', text: input }])
-    setInput('')
-    setTimeout(() => {
-      setMsgs(m => [...m, { role: 'ai', text: 'I am analyzing the data for you. This feature will be fully connected in the next update!' }])
-    }, 1000)
+  const ask = async (text) => {
+    const prompt = (text ?? input).trim()
+    if (!prompt || sending) return
+    setMsgs((m) => [...m, { role: 'user', text: prompt }])
+    if (text === undefined) setInput('')
+    setSending(true)
+    try {
+      const { data } = await api.post('/ai/chat', { message: prompt })
+      setMsgs((m) => [...m, { role: 'ai', text: data.reply }])
+    } catch (err) {
+      setMsgs((m) => [...m, { role: 'ai', text: err.response?.data?.detail || 'Could not reach AI service.' }])
+    } finally {
+      setSending(false)
+    }
   }
 
   useEffect(() => {
@@ -38,67 +58,133 @@ function AIChat() {
   }, [msgs])
 
   return (
-    <div className="card flex flex-col h-[600px] border border-burgundy-800/20 shadow-xl shadow-burgundy-900/5 bg-gradient-to-b from-white to-rose-50/30">
+    <div className="card flex flex-col h-[640px] border border-burgundy-800/20 shadow-xl shadow-burgundy-900/5 bg-gradient-to-b from-white to-rose-50/30">
       <div className="p-4 bg-burgundy-800 text-white rounded-t-2xl flex items-center gap-3">
         <div className="relative">
-          <Avatar name="Shiv AI" size="sm" />
+          <Avatar name="Kottravai AI" size="sm" />
           <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-success rounded-full border-2 border-burgundy-800" />
         </div>
         <div>
-          <div className="font-semibold text-sm">Shiv AI Assistant</div>
-          <div className="text-[10px] text-rose-200 uppercase tracking-widest">Active & Monitoring</div>
+          <div className="font-semibold text-sm">Kottravai AI Co-Pilot</div>
+          <div className="text-[10px] text-rose-200 uppercase tracking-widest">Live ERP Data Connected</div>
         </div>
       </div>
-      
+
+      {/* Prompt chips */}
+      <div className="px-3 py-2 bg-paper-50 border-b border-line flex flex-wrap gap-1.5">
+        {SUGGESTED_PROMPTS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            disabled={sending}
+            onClick={() => ask(p)}
+            className="text-[11px] px-2.5 py-1 rounded-full bg-white border border-line text-ink-700 hover:border-burgundy-800 hover:text-burgundy-800 transition-colors text-left"
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+
       <div className="flex-1 p-4 overflow-y-auto space-y-4">
         {msgs.map((m, i) => (
           <div key={i} className={`flex gap-3 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
             {m.role === 'ai' && <Avatar name="AI" size="xs" className="shrink-0 mt-1" />}
-            <div className={`p-3 rounded-2xl text-sm max-w-[85%] ${
+            <div className={`p-3 rounded-2xl text-sm max-w-[85%] whitespace-pre-line ${
               m.role === 'user' ? 'bg-burgundy-800 text-white rounded-tr-sm' : 'bg-white border border-line shadow-sm text-ink-900 rounded-tl-sm'
             }`}>
               {m.text}
             </div>
           </div>
         ))}
+        {sending && (
+          <div className="text-xs text-ink-400 italic">Analyzing live cluster data…</div>
+        )}
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={send} className="p-4 bg-white border-t border-line rounded-b-2xl flex gap-2">
-        <input className="input flex-1 bg-paper-50" placeholder="Ask about stock, delays, or vendor prices..." 
-          value={input} onChange={e => setInput(e.target.value)} />
-        <button type="submit" className="btn-primary px-4" disabled={!input.trim()}>↑</button>
+      <form onSubmit={(e) => { e.preventDefault(); ask() }} className="p-4 bg-white border-t border-line rounded-b-2xl flex gap-2">
+        <input className="input flex-1 bg-paper-50" placeholder="Ask about stock, attendance, wages, or defects…"
+          value={input} onChange={(e) => setInput(e.target.value)} />
+        <button type="submit" className="btn-primary px-4" disabled={!input.trim() || sending}>↑</button>
       </form>
     </div>
   )
 }
 
 export default function AI() {
+  const { toast } = useFeedback()
+  const { can } = useAuth()
+  const nav = useNavigate()
+  const canPurchase = can('Purchase', 'create')
+  const canMfgEdit = can('Manufacturing', 'edit')
   const [forecast, setForecast] = useState(null)
   const [vendors, setVendors] = useState([])
   const [mfg, setMfg] = useState(null)
+  const [artisanAi, setArtisanAi] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [draftingPo, setDraftingPo] = useState(false)
+  const [rebalancingMo, setRebalancingMo] = useState(null)
 
   const load = () => {
     api.get('/ai/forecast').then((r) => setForecast(r.data))
     api.get('/ai/vendors').then((r) => setVendors(r.data))
     api.get('/ai/manufacturing').then((r) => setMfg(r.data))
+    api.get('/ai/artisans').then((r) => setArtisanAi(r.data)).catch(() => setArtisanAi(null))
   }
-  
+
   useEffect(() => { load() }, [])
-  
-  const regen = async () => { 
+
+  const regen = async () => {
     setBusy(true)
-    await api.post('/ai/regenerate')
-    load()
-    setBusy(false) 
+    try {
+      await api.post('/ai/regenerate')
+      toast('AI insights refreshed from live cluster data', 'success')
+      load()
+    } catch (e) {
+      toast(e.response?.data?.detail || 'Only administrators can regenerate insights', 'danger')
+    } finally {
+      setBusy(false)
+    }
   }
-  
+
+  const draftRestockPo = async () => {
+    setDraftingPo(true)
+    try {
+      const { data } = await api.post('/ai/auto-draft-po', {})
+      const refs = (data.created_pos || []).map((p) => p.reference).join(', ')
+      toast(`Created ${data.count} Draft Restock PO(s): ${refs}`, 'success')
+      load()
+    } catch (e) {
+      toast(e.response?.data?.detail || 'No restock items eligible right now', 'danger')
+    } finally {
+      setDraftingPo(false)
+    }
+  }
+
+  const applyRebalance = async (rec) => {
+    setRebalancingMo(rec.mo_id)
+    try {
+      const { data } = await api.post('/ai/rebalance-mo', {
+        mo_id: rec.mo_id,
+        target_work_center_id: rec.target_work_center_id,
+        reason: rec.reason,
+      })
+      toast(`Reassigned ${data.mo_reference} to ${data.target_work_center}`, 'success')
+      load()
+    } catch (e) {
+      toast(e.response?.data?.detail || 'Failed to rebalance batch', 'danger')
+    } finally {
+      setRebalancingMo(null)
+    }
+  }
+
   if (!forecast) return <Spinner />
+
+  const hasAtRisk = forecast.some((f) => f.severity === 'critical' || f.severity === 'warning')
 
   return (
     <div className="animate-fade-in pb-10">
-      <PageHeader title="Shiv AI" subtitle="Predictive Intelligence & Co-Pilot"
+      <PageHeader title="Kottravai AI" subtitle="Predictive Cluster Intelligence & Co-Pilot"
         actions={
           <button className="btn-primary shadow-lg shadow-burgundy-900/20 flex items-center gap-2" onClick={regen} disabled={busy}>
             {busy ? '🧠 Analyzing...' : '⚡ Regenerate Insights'}
@@ -106,17 +192,36 @@ export default function AI() {
         } />
 
       <div className="grid lg:grid-cols-3 gap-6">
-        
         {/* Left Col: Insights */}
         <div className="lg:col-span-2 space-y-6">
-          
-          <InsightCard title="Inventory Forecasting" icon="🔮" glow>
+
+          <InsightCard
+            title="EWMA Raw Material & Craft Forecasting"
+            icon="🔮"
+            glow
+            action={canPurchase && hasAtRisk && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={draftRestockPo}
+                  disabled={draftingPo}
+                  className="btn-primary py-1.5 px-3 text-xs"
+                >
+                  {draftingPo ? 'Drafting PO…' : '⚡ Draft Consolidated Restock PO'}
+                </button>
+                <button type="button" onClick={() => nav('/purchase')} className="text-xs text-burgundy-800 hover:underline">
+                  POs →
+                </button>
+              </div>
+            )}
+          >
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-ink-500 text-[11px] uppercase tracking-wider border-b border-line/40">
-                    <th className="text-left py-2 pb-3">Product</th>
-                    <th className="text-right pb-3">Velocity/day</th>
+                    <th className="text-left py-2 pb-3">Material / Craft</th>
+                    <th className="text-right pb-3">EWMA/day</th>
+                    <th className="text-right pb-3">Lead</th>
                     <th className="text-right pb-3">Free</th>
                     <th className="text-right pb-3">Runout</th>
                     <th className="text-right pb-3">Reorder Qty</th>
@@ -128,6 +233,7 @@ export default function AI() {
                     <tr key={f.product_id} className="border-b border-line/40 last:border-0 hover:bg-paper-50 transition-colors">
                       <td className="py-3 font-medium text-ink-900">{f.product}</td>
                       <td className="text-right font-mono text-ink-600">{f.daily_velocity}</td>
+                      <td className="text-right font-mono text-ink-400 text-xs">{f.lead_time_days}d</td>
                       <td className="text-right font-mono text-ink-600">{f.free_to_use_qty}</td>
                       <td className="text-right font-mono font-semibold">
                         {f.runout_days == null ? <span className="text-ink-300">—</span> : (
@@ -147,8 +253,73 @@ export default function AI() {
             </div>
           </InsightCard>
 
+          {/* Artisan Cluster Capacity & Skill Mentoring */}
+          {artisanAi && (
+            <InsightCard title="Cluster Capacity & Artisan Coaching" icon="🧶">
+              <div className="grid sm:grid-cols-2 gap-4 mb-4">
+                {artisanAi.cluster_utilization.map((c) => (
+                  <div key={c.cluster} className="p-3.5 rounded-xl bg-paper-50 border border-line space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold text-sm text-ink-900">{c.cluster}</span>
+                      <Chip tone={c.utilization_pct >= 75 ? 'success' : 'warning'}>{c.utilization_pct}% active</Chip>
+                    </div>
+                    <ProgressBar value={c.utilization_pct} max={100} tone={c.utilization_pct >= 75 ? 'success' : 'warning'} />
+                    <div className="flex justify-between text-xs text-ink-500">
+                      <span>{c.present_today}/{c.active_artisans} present · {c.units_14d} units (14d)</span>
+                      <span className="font-mono font-semibold text-burgundy-800">{money(c.pending_wages)} due</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {artisanAi.mentoring_alerts?.length > 0 && (
+                <div className="pt-3 border-t border-line/60 space-y-2">
+                  <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider">Skill-Mentoring Alerts</div>
+                  {artisanAi.mentoring_alerts.map((m) => (
+                    <div key={m.artisan_id} className="p-3 rounded-xl bg-warning-bg/60 border border-warning/20 text-xs text-ink-800">
+                      <span className="font-semibold">{m.artisan}:</span> {m.recommendation}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {artisanAi.rebalance_recommendations?.length > 0 && (
+                <div className="pt-3 mt-3 border-t border-line/60 space-y-2">
+                  <div className="text-[10px] uppercase font-bold text-burgundy-800 tracking-wider">
+                    Smart Cluster Rebalance Recommendations
+                  </div>
+                  {artisanAi.rebalance_recommendations.map((rec) => (
+                    <div
+                      key={rec.mo_id}
+                      className="p-3 rounded-xl bg-rose-50/70 border border-burgundy-800/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="text-xs space-y-0.5">
+                        <div className="font-semibold text-ink-900">
+                          <span className="font-mono text-burgundy-800">{rec.mo_reference}</span> · {rec.product}
+                        </div>
+                        <div className="text-ink-600">{rec.reason}</div>
+                        <div className="text-[11px] text-emerald-700 font-medium">
+                          Optimal Target: {rec.target_work_center} ({rec.skill_match})
+                        </div>
+                      </div>
+                      {canMfgEdit && (
+                        <button
+                          type="button"
+                          disabled={rebalancingMo === rec.mo_id}
+                          onClick={() => applyRebalance(rec)}
+                          className="btn-primary py-1.5 px-3 text-xs shrink-0"
+                        >
+                          {rebalancingMo === rec.mo_id ? 'Reassigning…' : '↻ Reassign to Optimal Cluster'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </InsightCard>
+          )}
+
           <div className="grid sm:grid-cols-2 gap-6">
-            <InsightCard title="Vendor Intelligence" icon="🤝">
+            <InsightCard title="Supplier Intelligence" icon="🤝">
               <div className="space-y-4">
                 {vendors.map((v, i) => (
                   <div key={v.vendor_id} className="flex items-center justify-between p-3 rounded-xl border border-line bg-paper-50 hover:border-rose-200 transition-colors">
@@ -172,7 +343,7 @@ export default function AI() {
               </div>
             </InsightCard>
 
-            <InsightCard title="Manufacturing Risk" icon="⚙️">
+            <InsightCard title="Production Risk & MO ETAs" icon="⚙️">
               <div className="space-y-4">
                 {mfg?.risks?.length ? mfg.risks.map((r, i) => (
                   <div key={i} className="flex items-start gap-3 p-3 rounded-xl border border-line bg-paper-50">
@@ -189,7 +360,21 @@ export default function AI() {
                     ✅ No active risks detected in production.
                   </div>
                 )}
-                
+
+                {artisanAi?.mo_eta_predictions?.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-line/50">
+                    <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider mb-2">Predicted Batch ETAs</div>
+                    <div className="space-y-1.5">
+                      {artisanAi.mo_eta_predictions.map((e) => (
+                        <div key={e.mo} className="flex justify-between text-xs items-center">
+                          <span className="font-mono text-ink-700">{e.mo} · {e.product}</span>
+                          <span className="font-semibold text-burgundy-800">{e.estimated_days}d ({e.estimated_date})</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {mfg?.bottlenecks?.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-line/50">
                     <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider mb-3">Detected Bottlenecks</div>
@@ -206,14 +391,12 @@ export default function AI() {
               </div>
             </InsightCard>
           </div>
-
         </div>
 
-        {/* Right Col: Chat */}
+        {/* Right Col: Live Chat */}
         <div className="lg:col-span-1">
           <AIChat />
         </div>
-
       </div>
     </div>
   )

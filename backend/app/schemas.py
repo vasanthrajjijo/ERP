@@ -1,5 +1,6 @@
 import base64
 import re
+from datetime import date
 from pydantic import BaseModel, EmailStr, field_validator
 from typing import Optional
 
@@ -256,7 +257,15 @@ class ManufacturingOrderIn(BaseModel):
 
 class WorkCenterIn(BaseModel):
     name: str
+    village_cluster: str = ""
+    active_artisans: int = 1
     capacity_per_hour: float = 1
+
+
+class WorkOrderStatusIn(BaseModel):
+    status: str  # Pending | In-Progress | Done
+    assigned_artisan_id: Optional[int] = None
+    real_duration: Optional[int] = None
 
 
 # ---------- Inventory Adjustment ----------
@@ -275,14 +284,22 @@ class StockAdjustIn(BaseModel):
 # ---------- Quality Control ----------
 class QualityInspectionIn(BaseModel):
     mo_id: int
+    artisan_id: Optional[int] = None
+    batch_code: str = ""
     status: str = "Pending"
+    defect_category: str = "None"
+    rework_required: bool = False
     inspected_qty: float = 0
     defects_found: int = 0
     notes: str = ""
 
 
 class QualityInspectionUpdate(BaseModel):
+    artisan_id: Optional[int] = None
+    batch_code: Optional[str] = None
     status: Optional[str] = None
+    defect_category: Optional[str] = None
+    rework_required: Optional[bool] = None
     inspected_qty: Optional[float] = None
     defects_found: Optional[int] = None
     notes: Optional[str] = None
@@ -316,3 +333,82 @@ class PaymentIn(BaseModel):
         if v <= 0:
             raise ValueError("Payment amount must be greater than zero")
         return v
+
+
+# ---------- Artisans, Attendance, Work Logs & Payouts ----------
+class ArtisanIn(BaseModel):
+    name: str
+    phone: str = ""
+    village_cluster: str = ""
+    work_center_id: Optional[int] = None
+    primary_skill: str = "Handloom Weaving"
+    wage_model: str = "Hybrid"
+    daily_rate: float = 450.0
+    piece_rate_default: float = 80.0
+    upi_id: str = ""
+    status: str = "Active"
+
+
+class ArtisanUpdate(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    village_cluster: Optional[str] = None
+    work_center_id: Optional[int] = None
+    primary_skill: Optional[str] = None
+    wage_model: Optional[str] = None
+    daily_rate: Optional[float] = None
+    piece_rate_default: Optional[float] = None
+    upi_id: Optional[str] = None
+    status: Optional[str] = None
+
+
+class AttendanceRecordIn(BaseModel):
+    artisan_id: int
+    shift: str = "Full Day"
+    status: str = "Present"
+    notes: str = ""
+
+
+class AttendanceBulkIn(BaseModel):
+    date: date
+    records: list[AttendanceRecordIn]
+
+
+class WorkLogIn(BaseModel):
+    artisan_id: int
+    mo_id: int
+    work_order_id: Optional[int] = None
+    work_date: Optional[date] = None
+    units_completed: float
+    defective_units: float = 0.0
+    piece_rate_applied: Optional[float] = None
+    notes: str = ""
+
+
+class PayoutCalculateIn(BaseModel):
+    period_start: date
+    period_end: date
+    artisan_id: Optional[int] = None
+
+
+class PayoutPayIn(BaseModel):
+    payment_method: str = "UPI"
+
+
+class AiChatIn(BaseModel):
+    message: str
+
+
+class RebalanceMoIn(BaseModel):
+    mo_id: int
+    target_work_center_id: int
+    reason: str = ""
+
+
+class AutoDraftPoIn(BaseModel):
+    product_ids: Optional[list[int]] = None
+
+
+class ParseFieldNoteIn(BaseModel):
+    note: str
+    default_date: Optional[date] = None

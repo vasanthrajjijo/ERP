@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
 import { useFeedback } from '../components/FeedbackContext'
-import { PageHeader, Spinner, Chip, EmptyState, Modal, Field } from '../components/ui'
+import { PageHeader, Spinner, Chip, EmptyState, Modal, Field, StatCard } from '../components/ui'
 import DataTable from '../components/DataTable'
+import QrCodeSvg from '../components/QrCodeSvg'
 
 const STATUS_TONES = {
   Pending: 'warning',
@@ -10,17 +11,35 @@ const STATUS_TONES = {
   Failed: 'danger',
 }
 
+const DEFECT_CATEGORIES = [
+  'None',
+  'Dye / Color Bleed',
+  'Weave / Surface Flaw',
+  'Structural Crack',
+  'Dimension Variance',
+  'Packaging Defect',
+]
+
 export default function Quality() {
   const { toast, confirm } = useFeedback()
   const [mfg, setMfg] = useState(null)
   const [inspections, setInspections] = useState(null)
+  const [metrics, setMetrics] = useState(null)
+  const [artisans, setArtisans] = useState([])
   const [modal, setModal] = useState(null) // null | { mode: 'create', mo } | { mode: 'edit', qc }
-  const [form, setForm] = useState({ status: 'Passed', inspected_qty: 0, defects_found: 0, notes: '' })
+  const [passportModal, setPassportModal] = useState(null)
+  const [form, setForm] = useState({
+    status: 'Passed', artisan_id: '', batch_code: '',
+    defect_category: 'None', rework_required: false,
+    inspected_qty: 0, defects_found: 0, notes: '',
+  })
   const [busy, setBusy] = useState(false)
 
   const load = () => {
     api.get('/manufacturing-orders').then((r) => setMfg(r.data)).catch(() => setMfg([]))
     api.get('/quality').then((r) => setInspections(r.data)).catch(() => setInspections([]))
+    api.get('/quality/metrics').then((r) => setMetrics(r.data)).catch(() => setMetrics(null))
+    api.get('/artisans').then((r) => setArtisans(r.data)).catch(() => setArtisans([]))
   }
 
   useEffect(() => { load() }, [])
@@ -30,13 +49,26 @@ export default function Quality() {
   const completedMos = mfg.filter((m) => m.status === 'Done')
 
   const openCreate = (mo) => {
-    setForm({ status: 'Passed', inspected_qty: mo.quantity, defects_found: 0, notes: '' })
+    setForm({
+      status: 'Passed',
+      artisan_id: '',
+      batch_code: `BATCH-${mo.reference}`,
+      defect_category: 'None',
+      rework_required: false,
+      inspected_qty: mo.quantity,
+      defects_found: 0,
+      notes: '',
+    })
     setModal({ mode: 'create', mo })
   }
 
   const openEdit = (qc) => {
     setForm({
       status: qc.status,
+      artisan_id: qc.artisan_id || '',
+      batch_code: qc.batch_code || '',
+      defect_category: qc.defect_category || 'None',
+      rework_required: !!qc.rework_required,
       inspected_qty: qc.inspected_qty,
       defects_found: qc.defects_found,
       notes: qc.notes || '',
@@ -47,28 +79,40 @@ export default function Quality() {
   const save = async () => {
     setBusy(true)
     try {
+      const payload = {
+        artisan_id: form.artisan_id ? Number(form.artisan_id) : null,
+        batch_code: form.batch_code,
+        status: form.status,
+        defect_category: form.defect_category,
+        rework_required: Boolean(form.rework_required || form.status === 'Failed'),
+        inspected_qty: Number(form.inspected_qty),
+        defects_found: Number(form.defects_found),
+        notes: form.notes,
+      }
       if (modal.mode === 'create') {
-        await api.post('/quality', {
-          mo_id: modal.mo.id,
-          status: form.status,
-          inspected_qty: Number(form.inspected_qty),
-          defects_found: Number(form.defects_found),
-          notes: form.notes,
-        })
+        await api.post('/quality', { mo_id: modal.mo.id, ...payload })
         toast(`Inspection recorded for ${modal.mo.reference}`, 'success')
       } else {
-        await api.put(`/quality/${modal.qc.id}`, {
-          status: form.status,
-          inspected_qty: Number(form.inspected_qty),
-          defects_found: Number(form.defects_found),
-          notes: form.notes,
-        })
+        await api.put(`/quality/${modal.qc.id}`, payload)
         toast(`Updated ${modal.qc.reference}`, 'success')
       }
       setModal(null)
       load()
     } catch (e) {
       toast(e.response?.data?.detail || e.message || 'Failed to save inspection', 'danger')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const createRework = async (qc) => {
+    setBusy(true)
+    try {
+      const { data } = await api.post(`/quality/${qc.id}/create-rework-mo`)
+      toast(`Created Rework MO ${data.reference} for ${qc.reference}`, 'success')
+      load()
+    } catch (e) {
+      toast(e.response?.data?.detail || 'Failed to create rework MO', 'danger')
     } finally {
       setBusy(false)
     }
@@ -93,35 +137,62 @@ export default function Quality() {
 
   return (
     <div className="animate-fade-in pb-10">
-      <PageHeader title="Quality Control" subtitle="Production Inspections" />
+      <PageHeader title="Quality Control" subtitle="Batch Inspections, Defect Tracking & Rework" />
+
+      {metrics && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+          <StatCard label="Overall Pass Rate" value={`${metrics.pass_rate_pct}%`} icon="🎯"
+            tone={metrics.pass_rate_pct >= 90 ? 'success' : metrics.pass_rate_pct >= 75 ? 'warning' : 'danger'} />
+          <StatCard label="Passed Batches" value={metrics.passed} icon="✅" tone="success" />
+          <StatCard label="Failed Batches" value={metrics.failed} icon="⚠️" tone={metrics.failed > 0 ? 'danger' : 'neutral'} />
+          <StatCard label="Total Defects" value={metrics.total_defects} icon="🔍" tone={metrics.total_defects > 0 ? 'warning' : 'success'} />
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Left Col: Completed Manufacturing Orders */}
+        {/* Left Col: Completed Manufacturing Orders + Defect Breakdown */}
         <div className="lg:col-span-2 space-y-6">
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Completed Manufacturing Orders</span>
+              <span className="font-semibold text-ink-900">Completed Craft Batches (MOs)</span>
               <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{completedMos.length} completed</span>
             </div>
             {completedMos.length > 0 ? (
               <DataTable rows={completedMos} columns={[
                 { key: 'reference', label: 'MO Ref', mono: true },
-                { key: 'finished_product', label: 'Product', render: (r) => <span className="font-medium text-ink-900">{r.finished_product}</span> },
+                { key: 'finished_product', label: 'Craft Item', render: (r) => <span className="font-medium text-ink-900">{r.finished_product}</span> },
                 { key: 'quantity', label: 'Produced Qty', right: true, mono: true, render: (r) => <span className="font-bold">{r.quantity}</span> },
-                { key: 'assignee', label: 'Worker', render: (r) => r.assignee || '—' },
+                { key: 'assignee', label: 'Lead', render: (r) => r.assignee || '—' },
                 { key: 'action', label: 'Action', right: true, render: (r) => (
                   <button className="btn-primary py-1 px-3 text-xs" onClick={() => openCreate(r)}>
-                    + Inspect
+                    + Inspect Batch
                   </button>
                 )},
               ]} />
             ) : <EmptyState title="No completed production to inspect" type="manufacturing" />}
           </div>
+
+          {metrics?.by_defect_category?.length > 0 && (
+            <div className="card p-4">
+              <div className="eyebrow mb-3">Defect Breakdown by Category</div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {metrics.by_defect_category.map((d) => (
+                  <div key={d.category} className="p-3 rounded-xl bg-paper-50 border border-line flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-semibold text-ink-900">{d.category}</div>
+                      <div className="text-xs text-ink-400">{d.count} failed batch(es)</div>
+                    </div>
+                    <Chip tone="danger">{d.defects} defects</Chip>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Col: Persisted Inspection Log */}
         <div className="lg:col-span-1">
-          <div className="card p-4 bg-paper-50 h-[600px] flex flex-col">
+          <div className="card p-4 bg-paper-50 h-[620px] flex flex-col">
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-line">
               <div className="flex items-center gap-2">
                 <span className="text-lg">📋</span>
@@ -143,15 +214,42 @@ export default function Quality() {
                     </div>
                     <div className="text-sm font-medium text-ink-900">{i.product}</div>
                     <div className="text-xs text-ink-500 mt-1">
+                      {i.batch_code && <span className="font-mono mr-2">{i.batch_code}</span>}
                       Qty: {i.inspected_qty} · Defects: {i.defects_found}
-                      {i.inspector ? ` · By ${i.inspector}` : ''}
                     </div>
+                    {i.artisan && (
+                      <div className="text-xs text-ink-600 mt-0.5">
+                        Artisan: <span className="font-medium">{i.artisan}</span>
+                        {i.village_cluster ? ` (${i.village_cluster})` : ''}
+                      </div>
+                    )}
+                    {i.defect_category && i.defect_category !== 'None' && (
+                      <div className="mt-1.5">
+                        <Chip tone="warning" className="text-[10px]">{i.defect_category}</Chip>
+                      </div>
+                    )}
                     {i.notes && <div className="text-xs text-ink-600 mt-1 italic">{i.notes}</div>}
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-line/40">
-                      <span className="text-[11px] text-ink-400">
-                        {i.created_at ? new Date(i.created_at).toLocaleString() : ''}
-                      </span>
-                      <div className="flex gap-2">
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-line/40 gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {i.status === 'Passed' && i.batch_code && (
+                          <button
+                            className="text-xs font-semibold text-emerald-700 hover:underline"
+                            onClick={() => setPassportModal(i)}
+                          >
+                            🪪 View QR Craft Passport
+                          </button>
+                        )}
+                        {i.status === 'Failed' && !i.rework_mo_ref && (
+                          <button className="text-xs font-semibold text-warning hover:underline" disabled={busy}
+                            onClick={() => createRework(i)}>
+                            ↻ Create Rework MO
+                          </button>
+                        )}
+                        {i.rework_mo_ref && (
+                          <span className="text-[11px] font-mono text-info">Rework: {i.rework_mo_ref}</span>
+                        )}
+                      </div>
+                      <div className="flex gap-2 ml-auto">
                         <button className="text-xs text-burgundy-800 hover:underline" onClick={() => openEdit(i)}>Edit</button>
                         <button className="text-xs text-danger hover:underline" onClick={() => remove(i)}>Delete</button>
                       </div>
@@ -168,16 +266,39 @@ export default function Quality() {
         <Modal
           title={modal.mode === 'create' ? `Inspect · ${modal.mo.reference}` : `Edit · ${modal.qc.reference}`}
           onClose={() => setModal(null)}
-          size="max-w-md"
+          size="max-w-lg"
         >
           <div className="space-y-4">
-            <Field label="Result">
-              <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                <option value="Pending">Pending</option>
-                <option value="Passed">Passed</option>
-                <option value="Failed">Failed</option>
-              </select>
-            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Result">
+                <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                  <option value="Pending">Pending</option>
+                  <option value="Passed">Passed</option>
+                  <option value="Failed">Failed</option>
+                </select>
+              </Field>
+              <Field label="Batch Code">
+                <input className="input font-mono text-xs" value={form.batch_code}
+                  onChange={(e) => setForm({ ...form, batch_code: e.target.value })} />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Attributed Artisan">
+                <select className="input" value={form.artisan_id}
+                  onChange={(e) => setForm({ ...form, artisan_id: e.target.value })}>
+                  <option value="">Cluster / Unspecified</option>
+                  {artisans.map((a) => (
+                    <option key={a.id} value={a.id}>{a.name} ({a.village_cluster})</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Defect Category">
+                <select className="input" value={form.defect_category}
+                  onChange={(e) => setForm({ ...form, defect_category: e.target.value })}>
+                  {DEFECT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </Field>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Inspected Qty">
                 <input className="input" type="number" min="0" value={form.inspected_qty}
@@ -188,10 +309,15 @@ export default function Quality() {
                   onChange={(e) => setForm({ ...form, defects_found: e.target.value })} />
               </Field>
             </div>
+            <label className="flex items-center gap-2 text-sm text-ink-700 cursor-pointer">
+              <input type="checkbox" className="accent-burgundy-800" checked={form.rework_required}
+                onChange={(e) => setForm({ ...form, rework_required: e.target.checked })} />
+              Rework required
+            </label>
             <Field label="Inspection Notes">
               <textarea className="input min-h-[80px]" value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                placeholder="Dimensions, surface finish, packaging..." />
+                placeholder="Weave density, natural dye uniformity, dimensions..." />
             </Field>
             <div className="flex justify-end gap-2 pt-2">
               <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
@@ -202,6 +328,50 @@ export default function Quality() {
           </div>
         </Modal>
       )}
+      {passportModal && (() => {
+        const passportPath = `/passport/${encodeURIComponent(passportModal.batch_code)}`
+        const fullUrl = `${window.location.origin}${passportPath}`
+        return (
+          <Modal
+            title={`Craft Passport QR · ${passportModal.batch_code}`}
+            onClose={() => setPassportModal(null)}
+            size="max-w-sm"
+          >
+            <div className="flex flex-col items-center text-center space-y-4">
+              <QrCodeSvg value={fullUrl} size={196} label={`Craft Passport ${passportModal.batch_code}`} />
+              <div>
+                <div className="font-semibold text-ink-900">{passportModal.product}</div>
+                <div className="text-xs text-ink-500 mt-0.5">
+                  {passportModal.village_cluster || 'Kottravai Artisan Cluster'} · {passportModal.reference}
+                </div>
+              </div>
+              <div className="w-full p-2 rounded-lg bg-paper-50 border border-line text-[11px] font-mono text-ink-600 break-all">
+                {fullUrl}
+              </div>
+              <div className="flex w-full gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary flex-1 text-xs"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(fullUrl)
+                    toast('Passport link copied to clipboard', 'success')
+                  }}
+                >
+                  🔗 Copy Link
+                </button>
+                <a
+                  href={passportPath}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-primary flex-1 text-xs text-center"
+                >
+                  Open Passport ↗
+                </a>
+              </div>
+            </div>
+          </Modal>
+        )
+      })()}
     </div>
   )
 }

@@ -12,6 +12,7 @@ from .rbac import Role, Permission, RolePermission
 from .quality import QualityInspection
 from .invoice import Invoice, Payment
 from .sequence import SequenceCounter
+from .artisan import Artisan, ArtisanAttendance, ArtisanWorkLog, ArtisanPayout
 
 __all__ = [
     "User", "Customer", "Vendor", "Product",
@@ -21,4 +22,5 @@ __all__ = [
     "StockLedger", "AuditLog", "AiInsight", "VendorScore",
     "Role", "Permission", "RolePermission",
     "QualityInspection", "Invoice", "Payment", "SequenceCounter",
+    "Artisan", "ArtisanAttendance", "ArtisanWorkLog", "ArtisanPayout",
 ]

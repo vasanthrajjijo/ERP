@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import api from '../api'
 import { useAuth } from '../auth'
+import { useLang } from '../i18n'
+import { useFeedback } from './FeedbackContext'
+import {
+  getPendingCount,
+  isOfflineMode,
+  isSimulatedOffline,
+  replayQueue,
+  setSimulatedOffline,
+} from '../utils/offlineQueue'
 import ActivityCenter from './ActivityCenter'
 import GlobalSearch from './GlobalSearch'
 
@@ -16,6 +26,7 @@ const NAV_ICONS = {
   'Warehouse':            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>,
   'Invoices':             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>,
   'Quality Control':      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>,
+  'Artisans & Wages':     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>,
   'AI Insights':          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>,
   'Reports':              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>,
   'Analytics':            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>,
@@ -23,24 +34,91 @@ const NAV_ICONS = {
   'User Management':      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>,
 }
 
-function NavItem({ label, path }) {
+function NavItem({ label, displayLabel, path }) {
   return (
     <NavLink to={path} end={path === '/'}
       className={({ isActive }) =>
         isActive ? 'nav-item-active' : 'nav-item-idle'
       }>
       <span className="shrink-0 opacity-80">{NAV_ICONS[label]}</span>
-      <span>{label}</span>
+      <span>{displayLabel || label}</span>
     </NavLink>
   )
 }
 
 export default function Layout({ children }) {
   const { user, logout, can, isAdmin, isCustomer } = useAuth()
+  const { lang, setLang, t } = useLang()
   const nav = useNavigate()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dark, setDark] = useState(() => localStorage.getItem('shiv_theme') === 'dark')
+  const { toast } = useFeedback()
+  const [simOffline, setSimOffline] = useState(() => isSimulatedOffline())
+  const [offline, setOffline] = useState(() => isOfflineMode())
+  const [pendingCount, setPendingCount] = useState(() => getPendingCount())
+  const [syncing, setSyncing] = useState(false)
+
+  // Offline queue + connectivity listeners
+  useEffect(() => {
+    const refresh = () => {
+      setSimOffline(isSimulatedOffline())
+      setOffline(isOfflineMode())
+      setPendingCount(getPendingCount())
+    }
+    const onOnline = async () => {
+      refresh()
+      if (!isSimulatedOffline() && getPendingCount() > 0) {
+        const res = await replayQueue(api)
+        refresh()
+        if (res.synced > 0) toast(`Reconnected: synced ${res.synced} field log(s)`, 'success')
+      }
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', refresh)
+    window.addEventListener('kottravai:offline-change', refresh)
+    window.addEventListener('kottravai:queue-change', refresh)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', refresh)
+      window.removeEventListener('kottravai:offline-change', refresh)
+      window.removeEventListener('kottravai:queue-change', refresh)
+    }
+  }, [toast])
+
+  const handleToggleOffline = async () => {
+    const next = !simOffline
+    setSimulatedOffline(next)
+    setSimOffline(next)
+    setOffline(isOfflineMode())
+    toast(
+      next
+        ? 'Offline Field Mode active — attendance & craft logs queue locally'
+        : 'Back online — click Sync Now if field logs are pending',
+      next ? 'warning' : 'info'
+    )
+  }
+
+  const handleSyncNow = async () => {
+    if (isOfflineMode()) {
+      toast('Turn off Offline Field Mode (or reconnect) before syncing', 'warning')
+      return
+    }
+    setSyncing(true)
+    try {
+      const res = await replayQueue(api)
+      setPendingCount(getPendingCount())
+      if (res.synced > 0) {
+        toast(`Synced ${res.synced} offline field log(s) to cluster ERP`, 'success')
+      } else if (res.errors.length > 0) {
+        toast(res.errors[0], 'danger')
+      } else {
+        toast('All cluster records already synced', 'info')
+      }
+    } finally {
+      setSyncing(false)
+    }
+  }
 
   // Theme toggle
   useEffect(() => {
@@ -71,6 +149,7 @@ export default function Layout({ children }) {
         can('Product', 'view')       && !isCustomer() && { label: 'Warehouse',             path: '/warehouse' },
         can('Sales', 'view')         && { label: 'Invoices',              path: '/invoices' },
         can('Manufacturing', 'view') && !isCustomer() && { label: 'Quality Control',       path: '/quality' },
+        can('Manufacturing', 'view') && !isCustomer() && { label: 'Artisans & Wages',      path: '/artisans' },
       ].filter(Boolean),
     },
     hasIntelligence ? {
@@ -105,11 +184,11 @@ export default function Layout({ children }) {
             </g>
           })}
         </svg>
-        <div className="relative z-10 font-display text-3xl text-white leading-none tracking-tight">shiv</div>
-        <div className="relative z-10 text-rose-300 text-[10px] tracking-[0.25em] uppercase mt-1 font-medium">furniture works · erp</div>
+        <div className="relative z-10 font-display text-3xl text-white leading-none tracking-tight">{t('brand')}</div>
+        <div className="relative z-10 text-rose-300 text-[10px] tracking-[0.22em] uppercase mt-1 font-medium">{t('subBrand')}</div>
         <div className="relative z-10 mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-rose-300/80 text-[9px] font-semibold tracking-wider uppercase">
           <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse-soft" />
-          Enterprise
+          Cluster Network
         </div>
       </div>
 
@@ -122,7 +201,7 @@ export default function Layout({ children }) {
             </div>
             <div className="space-y-0.5">
               {section.items.map(item => (
-                <NavItem key={item.path} label={item.label} path={item.path} />
+                <NavItem key={item.path} label={item.label} displayLabel={t(item.label)} path={item.path} />
               ))}
             </div>
           </div>
@@ -206,7 +285,7 @@ export default function Layout({ children }) {
           </button>
 
           {/* Mobile brand */}
-          <div className="md:hidden font-display text-lg text-burgundy-800">shiv · erp</div>
+          <div className="md:hidden font-display text-lg text-burgundy-800">{t('brand')} · erp</div>
 
           {/* Global Search */}
           <div className="hidden md:flex flex-1">
@@ -215,6 +294,70 @@ export default function Layout({ children }) {
 
           {/* Right section */}
           <div className="flex items-center gap-2 ml-auto">
+            {/* Offline-First Field Sync Status Pill & Demo Toggle */}
+            {!isCustomer() && (
+              <div className="flex items-center gap-1.5">
+                <div
+                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                    offline || pendingCount > 0
+                      ? 'bg-amber-50 text-amber-800 border-amber-300'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  }`}
+                  title="Village cluster connectivity and local sync queue"
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      offline || pendingCount > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                    }`}
+                  />
+                  <span>
+                    {offline
+                      ? `Offline Mode · ${pendingCount} Pending Logs`
+                      : pendingCount > 0
+                        ? `Online · ${pendingCount} Pending`
+                        : 'Online · Synced'}
+                  </span>
+                </div>
+                {pendingCount > 0 && !offline && (
+                  <button
+                    type="button"
+                    onClick={handleSyncNow}
+                    disabled={syncing}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-burgundy-800 text-white hover:bg-burgundy-700 transition"
+                  >
+                    {syncing ? 'Syncing…' : 'Sync Now'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleToggleOffline}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
+                    simOffline
+                      ? 'bg-amber-600 text-white border-amber-600'
+                      : 'bg-paper-50 text-ink-600 border-line hover:border-amber-400'
+                  }`}
+                  title="Simulate low-connectivity rural cluster mode"
+                >
+                  {simOffline ? '📡 Offline Sim ON' : '📡 Field Offline Sim'}
+                </button>
+              </div>
+            )}
+
+            {/* Vernacular Language Switcher */}
+            <div className="flex bg-paper-50 border border-line rounded-full p-0.5 text-[11px] font-semibold">
+              {[['en', 'EN'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, lbl]) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLang(code)}
+                  className={`px-2 py-0.5 rounded-full transition-all ${
+                    lang === code ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:text-ink-900'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
             {/* Ctrl+K hint */}
             <div className="hidden lg:flex items-center gap-1 text-[11px] text-ink-400 mr-2">
               <kbd className="border border-line rounded px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd>

@@ -81,7 +81,9 @@ function CustomerOrderCard({ order, onClick }) {
         {order.lines.map(l => (
           <div key={l.id} className="flex items-center gap-1.5 bg-paper-50 px-2 py-1 rounded-lg border border-line text-xs">
             <div className="w-5 h-5 rounded overflow-hidden shrink-0">
-              <img src={getProductImage(l.product, null, l.product_id)} alt={l.product} className="w-full h-full object-cover" />
+              <img src={getProductImage(l.product, null, l.product_id)} alt={l.product}
+                onError={(e) => { e.currentTarget.src = getProductImage(l.product, null, l.product_id) }}
+                className="w-full h-full object-cover" />
             </div>
             <span className="font-medium text-ink-800">{l.product}</span>
             <span className="text-ink-400">× {l.ordered_qty}</span>
@@ -246,7 +248,9 @@ function DetailSO({ order, onClose, reload, isCustomerView }) {
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-line bg-white">
-                            <img src={getProductImage(l.product, null, l.product_id)} alt={l.product} className="w-full h-full object-cover" />
+                            <img src={getProductImage(l.product, null, l.product_id)} alt={l.product}
+                              onError={(e) => { e.currentTarget.src = getProductImage(l.product, null, l.product_id) }}
+                              className="w-full h-full object-cover" />
                           </div>
                           <span className="font-medium text-ink-900">{l.product}</span>
                         </div>

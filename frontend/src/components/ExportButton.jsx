@@ -108,9 +108,9 @@ export function InvoicePrintView({ invoice }) {
     <div className="hidden print:block p-8 font-sans text-sm">
       <div className="flex justify-between mb-8">
         <div>
-          <div className="font-display text-3xl text-burgundy-800">shiv</div>
-          <div className="text-xs tracking-widest uppercase text-ink-400">furniture works</div>
-          <div className="text-xs text-ink-600 mt-2">Shiv Furniture Works Pvt. Ltd.</div>
+          <div className="font-display text-3xl text-burgundy-800">kottravai</div>
+          <div className="text-xs tracking-widest uppercase text-ink-400">rural artisan cluster erp</div>
+          <div className="text-xs text-ink-600 mt-2">Kottravai Artisan Cluster Cooperative</div>
         </div>
         <div className="text-right">
           <div className="text-2xl font-bold">INVOICE</div>
@@ -152,7 +152,7 @@ export function InvoicePrintView({ invoice }) {
         </tfoot>
       </table>
       <div className="text-xs text-ink-400 text-center mt-8 border-t border-ink-200 pt-4">
-        Thank you for your business · Shiv Furniture Works Pvt. Ltd.
+        Thank you for supporting village artisan clusters · Kottravai Rural ERP
       </div>
     </div>
   )

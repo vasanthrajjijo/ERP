@@ -14,7 +14,8 @@ from app.core.limiter import limiter
 import app.models  # noqa: F401  (register all models)
 from app.routers import (auth, masters, products, boms, sales, purchase,
                          manufacturing, audit, dashboard, ai, reports,
-                         admin_users, analytics, quality, invoices)
+                         admin_users, analytics, quality, invoices, artisans,
+                         public_passport)
 
 logger = logging.getLogger("shiv_erp")
 if not logger.handlers:
@@ -79,7 +80,8 @@ except Exception:
     pass
 
 for r in (auth, masters, products, boms, sales, purchase, manufacturing,
-          audit, dashboard, ai, reports, admin_users, analytics, quality, invoices):
+          audit, dashboard, ai, reports, admin_users, analytics, quality, invoices, artisans,
+          public_passport):
     app.include_router(r.router)
 
 

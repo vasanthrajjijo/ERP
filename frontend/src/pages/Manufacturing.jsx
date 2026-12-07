@@ -153,7 +153,7 @@ function CreateMO({ onClose, onDone }) {
   )
 }
 
-function DetailMO({ order, onClose, reload }) {
+function DetailMO({ order, artisans, onClose, reload }) {
   const navigate = useNavigate()
   const { toast } = useFeedback()
   
@@ -163,6 +163,19 @@ function DetailMO({ order, onClose, reload }) {
       await reload() 
     } catch (e) {
       toast(e.response?.data?.detail || e.message || 'Action failed', 'danger')
+    }
+  }
+
+  const updateStage = async (wo, status, artisanId) => {
+    try {
+      await api.post(`/manufacturing-orders/${order.id}/work-orders/${wo.id}/status`, {
+        status,
+        assigned_artisan_id: artisanId !== undefined ? (artisanId ? Number(artisanId) : 0) : undefined,
+      })
+      toast(`${wo.operation} → ${status}`, 'success')
+      await reload()
+    } catch (e) {
+      toast(e.response?.data?.detail || 'Failed to update stage', 'danger')
     }
   }
   
@@ -218,7 +231,7 @@ function DetailMO({ order, onClose, reload }) {
           <div className="grid sm:grid-cols-3 gap-4 mb-6">
             <div className="card p-4 flex gap-4 items-center">
               <div className="w-12 h-12 rounded-xl bg-burgundy-800 text-white flex items-center justify-center text-xl shrink-0">
-                🛋️
+                🧶
               </div>
               <div className="min-w-0">
                 <div className="text-xs text-ink-400 mb-0.5 uppercase tracking-widest">Target Product</div>
@@ -302,30 +315,57 @@ function DetailMO({ order, onClose, reload }) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-ink-500 text-[11px] uppercase tracking-wider border-b border-line bg-paper-0/50">
-                      <th className="text-left py-2 px-4 font-semibold">Operation</th>
-                      <th className="text-left font-semibold">Work Center</th>
-                      <th className="text-right font-semibold">Expected (m)</th>
-                      <th className="text-right font-semibold">Real (m)</th>
-                      <th className="text-right py-2 px-4 font-semibold">Status</th>
+                      <th className="text-left py-2 px-4 font-semibold">Craft Stage</th>
+                      <th className="text-left font-semibold">Workshop / Cluster</th>
+                      <th className="text-left font-semibold">Artisan</th>
+                      <th className="text-right font-semibold">Est. (m)</th>
+                      <th className="text-right font-semibold">Status</th>
+                      <th className="text-right py-2 px-4 font-semibold">Step</th>
                     </tr>
                   </thead>
                   <tbody>
                     {order.work_orders.map((w) => (
                       <tr key={w.id} className="border-b border-line/40 last:border-0 hover:bg-paper-50">
-                        <td className="py-2.5 px-4 font-medium text-ink-900 flex items-center gap-2">
-                          <span className="text-base opacity-70">⚡</span>
-                          {w.operation}
+                        <td className="py-2.5 px-4 font-medium text-ink-900">
+                          <span className="mr-1.5 opacity-70">⚡</span>{w.operation}
                         </td>
-                        <td className="text-ink-600">{w.work_center || '—'}</td>
-                        <td className="text-right font-mono text-ink-500">{w.expected_duration}</td>
-                        <td className="text-right font-mono font-medium">{w.real_duration}</td>
-                        <td className="text-right py-2 px-4">
+                        <td className="text-ink-600 text-xs">
+                          <div>{w.work_center || '—'}</div>
+                          {w.village_cluster && <div className="text-[10px] text-ink-400">{w.village_cluster}</div>}
+                        </td>
+                        <td className="py-2">
+                          <select
+                            className="input py-1 px-2 text-xs bg-white max-w-[140px]"
+                            disabled={s === 'Done' || s === 'Cancelled'}
+                            value={w.assigned_artisan_id || ''}
+                            onChange={(e) => updateStage(w, w.status, e.target.value)}
+                          >
+                            <option value="">Assign artisan…</option>
+                            {artisans.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                          </select>
+                        </td>
+                        <td className="text-right font-mono text-ink-500 text-xs">{w.expected_duration}</td>
+                        <td className="text-right">
                           <Chip tone={w.status === 'Done' ? 'success' : w.status === 'In-Progress' ? 'info' : 'neutral'}>{w.status}</Chip>
+                        </td>
+                        <td className="text-right py-2 px-4">
+                          {s !== 'Done' && s !== 'Cancelled' && (
+                            <div className="flex justify-end gap-1">
+                              {w.status === 'Pending' && (
+                                <button className="btn-secondary py-0.5 px-2 text-[11px]"
+                                  onClick={() => updateStage(w, 'In-Progress')}>Start</button>
+                              )}
+                              {w.status !== 'Done' && (
+                                <button className="btn-success py-0.5 px-2 text-[11px]"
+                                  onClick={() => updateStage(w, 'Done')}>Done</button>
+                              )}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}
                     {order.work_orders.length === 0 && (
-                      <tr><td colSpan="5" className="text-center py-6 text-ink-400 text-sm">No routing specified</td></tr>
+                      <tr><td colSpan="6" className="text-center py-6 text-ink-400 text-sm">No routing specified</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -354,11 +394,15 @@ function DetailMO({ order, onClose, reload }) {
 
 export default function Manufacturing() {
   const [rows, setRows] = useState(null)
+  const [artisans, setArtisans] = useState([])
   const [open, setOpen] = useState(null)
   const [creating, setCreating] = useState(false)
   const [view, setView] = useState('kanban')
 
-  const load = () => api.get('/manufacturing-orders').then((r) => setRows(r.data))
+  const load = () => {
+    api.get('/manufacturing-orders').then((r) => setRows(r.data))
+    api.get('/artisans').then((r) => setArtisans(r.data)).catch(() => setArtisans([]))
+  }
   useEffect(() => { load() }, [])
 
   // Listen for 'new' event from Command Palette
@@ -404,7 +448,7 @@ export default function Manufacturing() {
 
       {creating && <CreateMO onClose={() => setCreating(false)} onDone={() => { setCreating(false); load() }} />}
       
-      {open && <DetailMO order={open} onClose={() => { setOpen(null); load() }}
+      {open && <DetailMO order={open} artisans={artisans} onClose={() => { setOpen(null); load() }}
         reload={async () => { const x = await api.get(`/manufacturing-orders/${open.id}`); setOpen(x.data); load() }} />}
     </div>
   )

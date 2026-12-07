@@ -13,6 +13,7 @@ const COMMANDS = [
   { id: 'nav-customers',     group: 'Navigate',  label: 'Go to Customers',           icon: '👥', path: '/customers', hideForCustomer: true },
   { id: 'nav-warehouse',     group: 'Navigate',  label: 'Go to Warehouse',           icon: '🏭', path: '/warehouse', hideForCustomer: true },
   { id: 'nav-quality',       group: 'Navigate',  label: 'Go to Quality Control',     icon: '✅', path: '/quality', hideForCustomer: true },
+  { id: 'nav-artisans',      group: 'Navigate',  label: 'Go to Artisans & Wages',    icon: '🧶', path: '/artisans', hideForCustomer: true },
   { id: 'nav-invoices',      group: 'Navigate',  label: 'Go to Invoices',            icon: '🧾', path: '/invoices' },
   { id: 'nav-ai',            group: 'Navigate',  label: 'Open AI Insights',          icon: '🤖', path: '/ai' },
   { id: 'nav-analytics',     group: 'Navigate',  label: 'View Analytics',            icon: '📊', path: '/analytics' },

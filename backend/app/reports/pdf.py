@@ -27,7 +27,7 @@ class Report(FPDF):
         self.set_xy(12, 8)
         self.set_text_color(255, 255, 255)
         self.set_font("Helvetica", "B", 16)
-        self.cell(0, 8, "Shiv Furniture Works", ln=1)
+        self.cell(0, 8, "Kottravai Artisan Cluster ERP", ln=1)
         self.set_xy(12, 16)
         self.set_font("Helvetica", "", 10)
         self.set_text_color(*ROSE)

@@ -1,97 +1,48 @@
 /**
- * Furniture product image mapping
- * Maps product name keywords → high-quality Unsplash image URLs
- * Used by ProductImage component for automatic image assignment
+ * Offline-safe inline SVG craft illustrations for rural artisan products & materials.
+ * Zero external CDN dependencies so demos never show broken images offline.
  */
+
+function craftSvg(bg1, bg2, accent, emoji, label) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${bg1}"/>
+        <stop offset="100%" stop-color="${bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="320" height="240" fill="url(#g)"/>
+    <circle cx="270" cy="40" r="65" fill="${accent}" opacity="0.14"/>
+    <circle cx="40" cy="210" r="55" fill="${accent}" opacity="0.12"/>
+    <text x="160" y="122" font-size="74" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+    <rect x="65" y="182" width="190" height="28" rx="14" fill="white" fill-opacity="0.86"/>
+    <text x="160" y="200" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#3B1218" text-anchor="middle">${label}</text>
+  </svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
 
 export const PRODUCT_IMAGE_MAP = [
-  // Chairs
-  { keywords: ['wooden chair', 'wood chair', 'teak chair', 'oak chair'], url: 'https://images.unsplash.com/photo-1541558869434-2840d308329a?w=400&q=80' },
-  { keywords: ['dining chair', 'kitchen chair', 'side chair'], url: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&q=80' },
-  { keywords: ['armchair', 'arm chair', 'accent chair', 'lounge chair'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['office chair', 'desk chair', 'ergonomic chair'], url: 'https://images.unsplash.com/photo-1592078615290-033ee584e267?w=400&q=80' },
-  { keywords: ['rocking chair'], url: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80' },
-  { keywords: ['bar stool', 'counter stool', 'stool'], url: 'https://images.unsplash.com/photo-1519947486511-46149fa0a254?w=400&q=80' },
-  { keywords: ['chair'], url: 'https://images.unsplash.com/photo-1567538096621-38d2284b23ff?w=400&q=80' },
-
-  // Tables
-  { keywords: ['dining table', 'kitchen table', 'dinner table'], url: 'https://images.unsplash.com/photo-1617806118233-18e1de247200?w=400&q=80' },
-  { keywords: ['coffee table', 'center table'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['side table', 'end table', 'nightstand'], url: 'https://images.unsplash.com/photo-1550254478-ead40cc54513?w=400&q=80' },
-  { keywords: ['console table', 'hall table', 'entryway table'], url: 'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?w=400&q=80' },
-  { keywords: ['desk', 'writing table', 'study table', 'work table'], url: 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=400&q=80' },
-  { keywords: ['table'], url: 'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?w=400&q=80' },
-
-  // Sofas / Couches
-  { keywords: ['sofa', 'couch', 'settee', 'chesterfield'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['sectional', 'l-shaped sofa', 'corner sofa'], url: 'https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=400&q=80' },
-  { keywords: ['loveseat', 'two seater', '2-seater'], url: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80' },
-
-  // Beds
-  { keywords: ['bed frame', 'bed base', 'platform bed'], url: 'https://images.unsplash.com/photo-1505693314120-0d443867891c?w=400&q=80' },
-  { keywords: ['king bed', 'queen bed', 'double bed', 'single bed'], url: 'https://images.unsplash.com/photo-1588046130717-0eb0c9a3ba15?w=400&q=80' },
-  { keywords: ['bunk bed', 'loft bed'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['bed', 'headboard'], url: 'https://images.unsplash.com/photo-1560185007-cde436f6a4d0?w=400&q=80' },
-
-  // Storage
-  { keywords: ['bookshelf', 'bookcase', 'book shelf', 'library shelf'], url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80' },
-  { keywords: ['wardrobe', 'closet', 'armoire'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['cabinet', 'cupboard', 'sideboard', 'buffet'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['chest of drawers', 'dresser', 'chest', 'drawers'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['shelf', 'shelving', 'rack'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-
-  // Outdoor / Misc
-  { keywords: ['outdoor', 'garden', 'patio', 'balcony'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['ottoman', 'footstool', 'pouf'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['bench'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['mirror'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-
-  // Materials (raw / components)
-  { keywords: ['wood', 'plywood', 'mdf', 'particle board', 'timber', 'lumber', 'teak', 'oak', 'walnut', 'pine', 'mahogany'], url: 'https://images.unsplash.com/photo-1540932239986-30128078f3c5?w=400&q=80' },
-  { keywords: ['fabric', 'foam', 'upholstery', 'cushion', 'padding'], url: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=400&q=80' },
-  { keywords: ['metal', 'steel', 'iron', 'aluminum', 'chrome', 'screw', 'bolt', 'hardware'], url: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80' },
-  { keywords: ['glass'], url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80' },
-  { keywords: ['paint', 'varnish', 'stain', 'polish', 'lacquer', 'finish'], url: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=400&q=80' },
-  { keywords: ['leather'], url: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=400&q=80' },
+  { keywords: ['silk', 'mat', 'korai', 'handloom', 'stole', 'saree', 'cushion', 'block-print', 'cotton'], url: craftSvg('#F9EBEF', '#EAD5D8', '#501B24', '🧶', 'Handloom Craft') },
+  { keywords: ['cane', 'bamboo', 'lamp', 'basket', 'wall hanging'], url: craftSvg('#F7F1E3', '#EADBC2', '#7C5427', '🧺', 'Bamboo & Cane') },
+  { keywords: ['terracotta', 'clay', 'jug', 'pot', 'jar', 'pottery'], url: craftSvg('#FBECE6', '#F1D0C4', '#9C4221', '🏺', 'Terracotta Guild') },
+  { keywords: ['indigo', 'dye', 'natural dye'], url: craftSvg('#EBF0F7', '#D3DFEE', '#2B4C7E', '🎨', 'Natural Dye') },
+  { keywords: ['yarn', 'jute', 'twine', 'fiber'], url: craftSvg('#F4EFE6', '#E5DAC8', '#6B4F2D', '🧵', 'Raw Fiber & Yarn') },
+  { keywords: ['beeswax', 'polish', 'oil'], url: craftSvg('#FDF6DF', '#F5E4B3', '#9A6B16', '🕯️', 'Natural Finish') },
 ]
 
-// Fallback images by category
 const FALLBACK_IMAGES = [
-  'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80',
-  'https://images.unsplash.com/photo-1567538096621-38d2284b23ff?w=400&q=80',
-  'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&q=80',
-  'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?w=400&q=80',
-  'https://images.unsplash.com/photo-1505693314120-0d443867891c?w=400&q=80',
+  craftSvg('#F9EBEF', '#EAD5D8', '#501B24', '🧶', 'Artisan Craft'),
+  craftSvg('#F7F1E3', '#EADBC2', '#7C5427', '🧺', 'Cluster Craft'),
+  craftSvg('#FBECE6', '#F1D0C4', '#9C4221', '🏺', 'Handmade'),
 ]
 
-/**
- * Get product image URL by matching name keywords
- * @param {string} name - Product name
- * @param {string|null} existingPhoto - Existing photo URL (takes priority)
- * @param {number} fallbackSeed - Index for fallback (e.g. product.id)
- * @returns {string} Image URL
- */
 export function getProductImage(name = '', existingPhoto = null, fallbackSeed = 0) {
-  if (existingPhoto) return existingPhoto
-  const lower = name.toLowerCase()
+  if (existingPhoto && !existingPhoto.includes('images.unsplash.com')) return existingPhoto
+  const lower = (name || '').toLowerCase()
   for (const entry of PRODUCT_IMAGE_MAP) {
-    if (entry.keywords.some(kw => lower.includes(kw))) {
+    if (entry.keywords.some((kw) => lower.includes(kw))) {
       return entry.url
     }
   }
   return FALLBACK_IMAGES[fallbackSeed % FALLBACK_IMAGES.length]
-}
-
-// Named product image overrides (for seeded demo data)
-export const DEMO_PRODUCT_IMAGES = {
-  'Wooden Chair':       'https://images.unsplash.com/photo-1541558869434-2840d308329a?w=400&q=80',
-  'Teak Dining Table':  'https://images.unsplash.com/photo-1617806118233-18e1de247200?w=400&q=80',
-  'Leather Sofa':       'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80',
-  'King Bed Frame':     'https://images.unsplash.com/photo-1505693314120-0d443867891c?w=400&q=80',
-  'Bookshelf':          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
-  'Coffee Table':       'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?w=400&q=80',
-  'Office Desk':        'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=400&q=80',
-  'Accent Chair':       'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80',
-  'Dining Chair':       'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&q=80',
-  'Wardrobe':           'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80',
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../auth'
+import { useFeedback } from '../components/FeedbackContext'
 import { Chip, Spinner, StatCard, CircularProgress, ProgressBar, EmptyState } from '../components/ui'
 import { money } from '../api'
 
@@ -123,8 +124,10 @@ export default function Dashboard() {
   const [health, setHealth]     = useState(null)
   const [analytics, setAnalytics] = useState(null)
   const [products, setProducts] = useState([])
+  const [draftingPo, setDraftingPo] = useState(false)
   const nav = useNavigate()
   const { can, user } = useAuth()
+  const { toast } = useFeedback()
   const hasIntelligence = can('Reports', 'view') || can('Analytics', 'view')
   const canAnalytics    = can('Analytics', 'view')
   const canSales        = can('Sales', 'view')
@@ -161,7 +164,7 @@ export default function Dashboard() {
     <div className="animate-fade-in">
       {/* Page title */}
       <div className="mb-8">
-        <div className="eyebrow mb-1">Executive Dashboard</div>
+        <div className="eyebrow mb-1">Kottravai Cluster Overview</div>
         <h1 className="page-title">{greeting()}</h1>
         <p className="text-ink-400 text-sm mt-1">
           {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
@@ -277,7 +280,41 @@ export default function Dashboard() {
                 <span className="badge-danger">{outOfStock} out of stock</span>
               )}
             </div>
-            <button className="text-xs text-burgundy-800 hover:underline font-medium" onClick={() => nav('/products')}>View all →</button>
+            <div className="flex flex-wrap items-center gap-2">
+              {can('Purchase', 'create') && (
+                <button
+                  type="button"
+                  className="btn-primary py-1 px-2.5 text-xs"
+                  disabled={draftingPo}
+                  onClick={async () => {
+                    setDraftingPo(true)
+                    try {
+                      const { data } = await api.post('/ai/auto-draft-po', {})
+                      const refs = (data.created_pos || []).map((p) => p.reference).join(', ')
+                      toast(`Drafted Restock PO(s): ${refs}`, 'success')
+                    } catch (err) {
+                      toast(err.response?.data?.detail || 'No restock POs needed right now', 'info')
+                    } finally {
+                      setDraftingPo(false)
+                    }
+                  }}
+                >
+                  {draftingPo ? 'Drafting…' : '⚡ Draft Consolidated Restock PO'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-secondary py-1 px-2.5 text-xs"
+                onClick={() => {
+                  const msg = '⚠️ *Kottravai Low-Stock Alert*\n' + lowStock.map(p => `• ${p.name}: ${p.free_to_use_qty} ${p.unit} left`).join('\n')
+                  navigator.clipboard?.writeText(msg)
+                  toast('WhatsApp low-stock alert copied', 'success')
+                }}
+              >
+                📲 Copy WhatsApp Alert
+              </button>
+              <button className="text-xs text-burgundy-800 hover:underline font-medium" onClick={() => nav('/products')}>View all →</button>
+            </div>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {lowStock.map(p => <LowStockCard key={p.id} product={p} onClick={() => nav('/products')} />)}

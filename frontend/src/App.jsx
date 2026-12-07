@@ -19,6 +19,8 @@ import Customers from './pages/Customers'
 import Warehouse from './pages/Warehouse'
 import Quality from './pages/Quality'
 import Invoices from './pages/Invoices'
+import Artisans from './pages/Artisans'
+import CraftPassport from './pages/CraftPassport'
 import CommandPalette from './components/CommandPalette'
 
 function Guard({ children }) {
@@ -34,6 +36,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
+      <Route path="/passport/:batchCode" element={<CraftPassport />} />
       <Route path="/" element={<Guard><Dashboard /></Guard>} />
       <Route path="/sales" element={<Guard><Sales /></Guard>} />
       <Route path="/purchase" element={<Guard><Purchase /></Guard>} />
@@ -50,6 +53,7 @@ export default function App() {
       <Route path="/warehouse" element={<Guard><Warehouse /></Guard>} />
       <Route path="/quality" element={<Guard><Quality /></Guard>} />
       <Route path="/invoices" element={<Guard><Invoices /></Guard>} />
+      <Route path="/artisans" element={<Guard><Artisans /></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <CommandPalette />

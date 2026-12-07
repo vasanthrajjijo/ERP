@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 @router.get("/{name}.pdf")
 def report(name: str, db: Session = Depends(get_db),
-           _=Depends(require_permission("Sales", "view"))):
+           _=Depends(require_permission("Reports", "view"))):
     if name not in pdf_reports.REPORTS:
         raise HTTPException(404, "Unknown report")
     filename, builder = pdf_reports.REPORTS[name]
@@ -20,5 +20,5 @@ def report(name: str, db: Session = Depends(get_db),
 
 
 @router.get("")
-def list_reports(_=Depends(require_permission("Sales", "view"))):
+def list_reports(_=Depends(require_permission("Reports", "view"))):
     return [{"name": k, "title": v[0].replace("_", " ")} for k, v in pdf_reports.REPORTS.items()]
