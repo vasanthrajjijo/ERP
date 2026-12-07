@@ -1,14 +1,35 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import api from './api'
-import { can, isAdmin } from './permissions'
+import { can, isAdmin, isCustomer } from './permissions'
 
 const AuthCtx = createContext(null)
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
+function readStoredUser() {
+  try {
+    const t = localStorage.getItem('token')
     const u = localStorage.getItem('user')
-    return u ? JSON.parse(u) : null
-  })
+    return t && u ? JSON.parse(u) : null
+  } catch {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    return null
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(readStoredUser)
+
+  useEffect(() => {
+    const onUnauth = () => setUser(null)
+    window.addEventListener('auth:unauthorized', onUnauth)
+    if (localStorage.getItem('token')) {
+      api.get('/auth/me').then((r) => {
+        localStorage.setItem('user', JSON.stringify(r.data))
+        setUser(r.data)
+      }).catch(() => {})
+    }
+    return () => window.removeEventListener('auth:unauthorized', onUnauth)
+  }, [])
 
   const login = async (username, password) => {
     const body = new URLSearchParams({ username, password })
@@ -20,6 +41,9 @@ export function AuthProvider({ children }) {
   }
 
   const logout = () => {
+    if (localStorage.getItem('token')) {
+      api.post('/auth/logout').catch(() => {})
+    }
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setUser(null)
@@ -33,9 +57,10 @@ export function AuthProvider({ children }) {
   // can(module, action) — checks current user's role permissions
   const userCan = (module, action) => can(user?.role, module, action)
   const userIsAdmin = () => isAdmin(user?.role)
+  const userIsCustomer = () => isCustomer(user?.role)
 
   return (
-    <AuthCtx.Provider value={{ user, login, logout, setUser: updateUser, can: userCan, isAdmin: userIsAdmin }}>
+    <AuthCtx.Provider value={{ user, login, logout, setUser: updateUser, can: userCan, isAdmin: userIsAdmin, isCustomer: userIsCustomer }}>
       {children}
     </AuthCtx.Provider>
   )

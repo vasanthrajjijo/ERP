@@ -70,9 +70,25 @@ def start(db: Session, mo: ManufacturingOrder, user=None) -> ManufacturingOrder:
 
 
 def produce(db: Session, mo: ManufacturingOrder, user=None) -> ManufacturingOrder:
-    """Mark Done: consume components, produce finished good, write ledger."""
+    """Mark Done: validate component stock, consume components, produce finished good, write ledger."""
     if mo.status in (MOStatus.done.value, MOStatus.cancelled.value):
         raise HTTPException(400, f"MO already {mo.status}")
+
+    # Lock involved product rows in deterministic ID order to avoid deadlocks on Postgres
+    prod_ids = sorted({c.component_id for c in mo.components if c.component_id} | {mo.finished_product_id})
+    for pid in prod_ids:
+        inventory.lock_product(db, pid)
+
+    # Validate component stock before deducting
+    shortages = []
+    for comp in mo.components:
+        consume = comp.consumed_qty if comp.consumed_qty else comp.to_consume_qty
+        if consume > 0 and comp.component:
+            avail = round(comp.component.on_hand_qty or 0, 4)
+            if avail < consume:
+                shortages.append(f"{comp.component.name} (need {consume}, on-hand {avail})")
+    if shortages:
+        raise HTTPException(400, f"Insufficient component stock to produce: {'; '.join(shortages)}")
 
     # consume components (use to_consume if consumed not manually set)
     for comp in mo.components:
@@ -96,6 +112,11 @@ def produce(db: Session, mo: ManufacturingOrder, user=None) -> ManufacturingOrde
     audit.log(db, module="Manufacturing", record_type="Manufacturing Order",
               record_ref=mo.reference, action="Updated", field="status",
               old=old, new=mo.status, user=user)
+              
+    if mo.status == MOStatus.done.value and mo.source:
+        from app.services.sales import check_auto_dispatch
+        check_auto_dispatch(db, mo.source, user=user)
+        
     return mo
 
 

@@ -11,7 +11,7 @@ from app.models.user import User
 from app.models.partners import Customer, Vendor
 from app.models.product import Product
 from app.models.bom import WorkCenter, BillOfMaterial, BomComponent, BomOperation
-from app.models.enums import ProcurementType
+from app.models.enums import ProcurementType, SOStatus
 from app.models.rbac import Role, Permission, RolePermission
 from app.core.security import hash_password
 from app.services import sequence, inventory
@@ -19,6 +19,8 @@ from app.services import sales as sales_svc, purchase as po_svc, manufacturing a
 from app.models.sales import SalesOrder, SaleOrderLine
 from app.models.purchase import PurchaseOrder, PurchaseOrderLine
 from app.models.stock import StockLedger
+from app.models.quality import QualityInspection
+from app.models.invoice import Invoice, Payment
 
 # ── Unsplash image URLs (reliable CDN, specific photo IDs) ──────────────────
 IMG = {
@@ -62,9 +64,10 @@ def run():
     role_mfg_adm   = Role(name="Manufacturing Administrator", description="Manufacturing operations")
     role_inv_mgr   = Role(name="Inventory Manager",           description="Inventory & stock management")
     role_owner     = Role(name="Business Owner",              description="Read-only + analytics")
-    role_normal    = Role(name="Normal User",                 description="Basic view access")
+    role_normal    = Role(name="Normal User",                 description="Internal staff read-only access")
+    role_customer  = Role(name="Customer",                    description="External customer portal")
     db.add_all([role_sysadmin, role_sales_adm, role_purch_adm, role_mfg_adm,
-                role_inv_mgr, role_owner, role_normal])
+                role_inv_mgr, role_owner, role_normal, role_customer])
     db.flush()
 
     all_perms = []
@@ -96,6 +99,7 @@ def run():
     grant(role_owner, "Sales:view","Purchase:view","Manufacturing:view","Product:view",
           "Inventory:view","Reports:view","Analytics:view","AuditLogs:view")
     grant(role_normal, "Sales:view","Purchase:view","Manufacturing:view","Product:view","Inventory:view")
+    grant(role_customer, "Sales:view","Sales:create","Product:view")
     db.flush()
 
     # ── Users ────────────────────────────────────────────────────────────────
@@ -122,9 +126,13 @@ def run():
         User(name="Aryan Kapoor",   login_id="normaluser",  email="user@shiv.com",
              password_hash=hash_password("User@1234"),    role="Normal User",
              position="Staff",                department="Operations",     status="Active"),
+        User(name="Meera Patel",    login_id="customer01",  email="customer@shiv.com",
+             password_hash=hash_password("Cust@1234"),    role="Customer",
+             position="Customer",             department="External",       status="Active"),
     ]
     db.add_all(users); db.flush()
     admin = users[0]
+    customer_user = users[-1]
 
     # ── Work Centers ────────────────────────────────────────────────────────
     wc_assembly = WorkCenter(name="Assembly Line",    capacity_per_hour=2)
@@ -143,13 +151,14 @@ def run():
     db.add_all([v_timber, v_sheesham, v_hardware, v_premium, v_foam]); db.flush()
 
     # ── Customers ──────────────────────────────────────────────────────────
-    c1 = Customer(name="Suzuki India Ltd.",       address="Gurugram, Haryana 122001")
-    c2 = Customer(name="MRF Ltd.",                address="Anna Salai, Chennai 600002")
-    c3 = Customer(name="Taj Hotels & Resorts",    address="Apollo Bunder, Mumbai 400001")
-    c4 = Customer(name="WeWork India",            address="BKC, Mumbai 400051")
-    c5 = Customer(name="Godrej Properties",       address="Vikhroli, Mumbai 400079")
-    c6 = Customer(name="IndiaMart Intermesh",     address="Noida, UP 201301")
-    db.add_all([c1, c2, c3, c4, c5, c6]); db.flush()
+    c1 = Customer(name="Suzuki India Ltd.",       email="procurement@suzuki.in",  phone="+91 9810011001", address="Gurugram, Haryana 122001")
+    c2 = Customer(name="MRF Ltd.",                email="orders@mrf.co.in",       phone="+91 9840022002", address="Anna Salai, Chennai 600002")
+    c3 = Customer(name="Taj Hotels & Resorts",    email="supply@tajhotels.com",   phone="+91 9820033003", address="Apollo Bunder, Mumbai 400001")
+    c4 = Customer(name="WeWork India",            email="facilities@wework.in",   phone="+91 9820044004", address="BKC, Mumbai 400051")
+    c5 = Customer(name="Godrej Properties",       email="sourcing@godrej.com",    phone="+91 9820055005", address="Vikhroli, Mumbai 400079")
+    c6 = Customer(name="IndiaMart Intermesh",     email="ops@indiamart.com",      phone="+91 9811066006", address="Noida, UP 201301")
+    c7 = Customer(name=customer_user.name,        email=customer_user.email,      phone="+91 9890077007", address="Bandra West, Mumbai 400050", user_id=customer_user.id)
+    db.add_all([c1, c2, c3, c4, c5, c6, c7]); db.flush()
 
     def product(name, sp, cp, qty, photo=None, **kw):
         p = Product(reference=sequence.next_ref(db, Product, "PROD"),
@@ -308,11 +317,11 @@ def run():
     def make_so(customer, lines, deliver=True, salesperson=None):
         so = SalesOrder(reference=sequence.next_ref(db, SalesOrder, "SO"),
                         customer_id=customer.id, customer_address=customer.address,
-                        salesperson_id=(salesperson or users[1]).id, status="Draft")
+                        salesperson_id=(salesperson or users[1]).id, status=SOStatus.pending.value)
         for prod, qty, price in lines:
             so.lines.append(SaleOrderLine(product_id=prod.id, ordered_qty=qty, sales_price=price))
         db.add(so); db.flush()
-        sales_svc.confirm(db, so, user=admin); db.commit()
+        sales_svc.process_customer_order(db, so, user=admin); db.commit()
         if deliver:
             sales_svc.deliver(db, so, user=admin); db.commit()
         return so
@@ -351,6 +360,58 @@ def run():
     make_mo(bookshelf, 5)
     make_mo(dining_table, 2, done=False)  # In progress
     make_mo(sofa_set, 2, done=False)      # Planned
+
+    # ── Sample Quality Inspections ────────────────────────────────────────
+    from app.models.manufacturing import ManufacturingOrder
+    done_mos = db.query(ManufacturingOrder).filter(ManufacturingOrder.status == "Done").all()
+    for idx, dm in enumerate(done_mos[:3]):
+        db.add(QualityInspection(
+            reference=sequence.next_ref(db, QualityInspection, "QC"),
+            mo_id=dm.id, product_id=dm.finished_product_id,
+            inspector_id=users[3].id,
+            status="Passed" if idx < 2 else "Pending",
+            inspected_qty=dm.quantity, defects_found=0,
+            notes="Finish and joint tolerances verified" if idx < 2 else "Awaiting final varnish inspection",
+        ))
+    db.commit()
+
+    # ── Sample Invoices & Payments ────────────────────────────────────────
+    delivered_sos = db.query(SalesOrder).filter(SalesOrder.status == SOStatus.delivered.value).all()
+    for idx, dso in enumerate(delivered_sos[:4]):
+        sub = round(dso.total, 2)
+        tax = round(sub * 0.18, 2)
+        tot = round(sub + tax, 2)
+        paid = tot if idx < 2 else (round(tot * 0.5, 2) if idx == 2 else 0.0)
+        st = "Paid" if idx < 2 else ("Partially Paid" if idx == 2 else "Issued")
+        inv = Invoice(
+            reference=sequence.next_ref(db, Invoice, "INV"),
+            invoice_type="Receivable", sales_order_id=dso.id, customer_id=dso.customer_id,
+            subtotal=sub, tax_rate=18.0, tax_amount=tax, total_amount=tot, paid_amount=paid,
+            due_date=datetime.now(timezone.utc) + timedelta(days=15 if idx >= 2 else -5),
+            status=st,
+        )
+        db.add(inv); db.flush()
+        if paid > 0:
+            db.add(Payment(invoice_id=inv.id, amount=paid, method="Bank Transfer",
+                           reference=f"UTR-{1000 + idx}", recorded_by_id=admin.id))
+    received_pos = db.query(PurchaseOrder).filter(PurchaseOrder.status == "Fully Received").all()
+    for idx, rpo in enumerate(received_pos[:2]):
+        sub = round(rpo.total, 2)
+        tax = round(sub * 0.18, 2)
+        tot = round(sub + tax, 2)
+        paid = tot if idx == 0 else 0.0
+        bill = Invoice(
+            reference=sequence.next_ref(db, Invoice, "BILL"),
+            invoice_type="Payable", purchase_order_id=rpo.id, vendor_id=rpo.vendor_id,
+            subtotal=sub, tax_rate=18.0, tax_amount=tax, total_amount=tot, paid_amount=paid,
+            due_date=datetime.now(timezone.utc) + timedelta(days=20),
+            status="Paid" if idx == 0 else "Issued",
+        )
+        db.add(bill); db.flush()
+        if paid > 0:
+            db.add(Payment(invoice_id=bill.id, amount=paid, method="NEFT",
+                           reference=f"PAY-{2000 + idx}", recorded_by_id=admin.id))
+    db.commit()
 
     # ── Backdate ledger for AI velocity signal ────────────────────────────
     all_products = [office_chair, dining_table, wardrobe, king_bed, sofa_set,

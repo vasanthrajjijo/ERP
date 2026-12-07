@@ -3,9 +3,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.permissions import require_permission
 from app.models.product import Product
-from app.schemas import ProductIn
+from app.schemas import ProductIn, StockAdjustIn
 from app.serializers import product_dict
-from app.services import sequence, audit
+from app.services import sequence, audit, inventory
 
 router = APIRouter(prefix="/api/products", tags=["products"])
 
@@ -32,8 +32,12 @@ def create_product(body: ProductIn, db: Session = Depends(get_db),
             raise HTTPException(400, "Vendor required for Purchase procurement")
         if body.procurement_type == "Manufacturing" and not body.bom_id:
             raise HTTPException(400, "BoM required for Manufacturing procurement")
-    p = Product(reference=sequence.next_ref(db, Product, "PROD"), **body.model_dump())
+    data = body.model_dump()
+    opening_qty = round(data.pop("on_hand_qty", 0) or 0, 4)
+    p = Product(reference=sequence.next_ref(db, Product, "PROD"), on_hand_qty=0.0, **data)
     db.add(p); db.flush()
+    if opening_qty > 0:
+        inventory.record_move(db, p, opening_qty, "opening", p.reference, "Opening stock")
     audit.log(db, module="Product", record_type="Product", record_ref=p.reference,
               action="Created", new=p.name, user=user)
     db.commit(); db.refresh(p)
@@ -45,7 +49,7 @@ def update_product(pid: int, body: ProductIn, db: Session = Depends(get_db),
                    user=Depends(require_permission("Product", "edit"))):
     p = db.get(Product, pid)
     if not p: raise HTTPException(404, "Product not found")
-    tracked = ["name", "sales_price", "cost_price", "on_hand_qty", "procure_on_demand",
+    tracked = ["name", "sales_price", "cost_price", "procure_on_demand",
                "procurement_type", "vendor_id", "bom_id"]
     data = body.model_dump()
     for f in tracked:
@@ -59,6 +63,27 @@ def update_product(pid: int, body: ProductIn, db: Session = Depends(get_db),
     if data.get("photo") is not None:
         p.photo = data["photo"]
     db.commit(); db.refresh(p)
+    return product_dict(db, p)
+
+
+@router.post("/{pid}/adjust")
+def adjust_stock(pid: int, body: StockAdjustIn, db: Session = Depends(get_db),
+                 user=Depends(require_permission("Inventory", "edit"))):
+    p = db.get(Product, pid)
+    if not p:
+        raise HTTPException(404, "Product not found")
+    old_qty = round(p.on_hand_qty or 0, 4)
+    delta = round(body.new_qty - old_qty, 4)
+    if delta != 0:
+        inventory.record_move(
+            db, p, delta, "Adjustment", p.reference,
+            body.reason or "Manual stock adjustment",
+        )
+        audit.log(
+            db, module="Inventory", record_type="Product", record_ref=p.reference,
+            action="Updated", field="on_hand_qty", old=old_qty, new=body.new_qty, user=user,
+        )
+        db.commit(); db.refresh(p)
     return product_dict(db, p)
 
 

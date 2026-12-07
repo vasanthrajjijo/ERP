@@ -57,17 +57,22 @@ export default function ActivityCenter() {
   useEffect(() => {
     if (!open) return
     setLoading(true)
-    api.get('/audit?limit=40').then(r => {
-      const data = r.data?.items || r.data || []
-      const mapped = data.map(e => ({
-        id:        `${e.id || e.timestamp}`,
-        module:    e.module,
-        action:    e.action,
-        record:    e.record_ref || e.record_id || '',
-        detail:    e.detail || `${e.action} on ${e.module}`,
-        timestamp: e.timestamp,
-        user:      e.user_name || e.user || 'System',
-      }))
+    api.get('/audit-logs?limit=40').then(r => {
+      const data = r.data?.logs || r.data?.items || r.data || []
+      const mapped = (Array.isArray(data) ? data : []).map(e => {
+        const changeDetail = e.field_changed
+          ? `${e.field_changed}: ${e.old_value || '—'} → ${e.new_value || '—'}`
+          : (e.new_value || `${e.action} on ${e.module}`)
+        return {
+          id:        `${e.id || e.created_at || e.timestamp}`,
+          module:    e.module,
+          action:    e.action,
+          record:    e.record_ref || e.record_id || '',
+          detail:    e.detail || changeDetail,
+          timestamp: e.timestamp || e.created_at,
+          user:      e.user_name || e.user || 'System',
+        }
+      })
       setEvents(mapped)
     }).catch(() => {}).finally(() => setLoading(false))
   }, [open])

@@ -1,5 +1,22 @@
-from pydantic import BaseModel, EmailStr
+import base64
+import re
+from pydantic import BaseModel, EmailStr, field_validator
 from typing import Optional
+
+_DATA_IMAGE_RE = re.compile(r"^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=\r\n]+)$")
+_MAX_PHOTO_BYTES = 500 * 1024
+
+
+def validate_password_strength(pw: str) -> str:
+    if len(pw) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    if not re.search(r"[A-Z]", pw):
+        raise ValueError("Password must contain at least one uppercase letter")
+    if not re.search(r"[a-z]", pw):
+        raise ValueError("Password must contain at least one lowercase letter")
+    if not re.search(r"[0-9]", pw):
+        raise ValueError("Password must contain at least one digit")
+    return pw
 
 
 # ---------- Auth ----------
@@ -8,14 +25,18 @@ class SignupIn(BaseModel):
     login_id: Optional[str] = None   # auto-generated from name if omitted
     email: EmailStr
     password: str
-    role: str = "Normal User"
     position: str = ""
     department: str = ""
+
+    @field_validator("password")
+    @classmethod
+    def check_pw(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class UserCreate(BaseModel):
     name: str
-    login_id: str
+    login_id: Optional[str] = None
     email: EmailStr
     password: str
     role: str = "Normal User"
@@ -23,6 +44,30 @@ class UserCreate(BaseModel):
     department: str = ""
     mobile: str = ""
     address: str = ""
+
+    @field_validator("password")
+    @classmethod
+    def check_pw(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def check_pw(cls, v: str) -> str:
+        return validate_password_strength(v)
+
+
+class AdminResetPasswordIn(BaseModel):
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def check_pw(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class UserUpdate(BaseModel):
@@ -49,17 +94,68 @@ class ProfileUpdate(BaseModel):
     photo: Optional[str] = None
     position: Optional[str] = None  # admin-only enforced in router
 
+    @field_validator("photo")
+    @classmethod
+    def check_photo(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return v
+        m = _DATA_IMAGE_RE.match(v.strip())
+        if not m:
+            raise ValueError("Photo must be a valid base64 data:image/(png|jpeg|webp) URL")
+        b64_part = m.group(2).replace("\r", "").replace("\n", "")
+        try:
+            raw = base64.b64decode(b64_part, validate=True)
+        except Exception as exc:
+            raise ValueError("Invalid base64 image data") from exc
+        if len(raw) > _MAX_PHOTO_BYTES:
+            raise ValueError("Photo must be smaller than 500 KB")
+        return v.strip()
+
 
 # ---------- Partners ----------
-class CustomerIn(BaseModel):
+class CustomerCreate(BaseModel):
     name: str
+    email: str = ""
+    phone: str = ""
     address: str = ""
 
 
-class VendorIn(BaseModel):
+class CustomerUpdate(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+
+
+class CustomerOut(BaseModel):
+    id: int
     name: str
+    email: str = ""
+    phone: str = ""
+    address: str = ""
+    user_id: Optional[int] = None
+
+
+CustomerIn = CustomerCreate
+
+
+class VendorCreate(BaseModel):
+    name: str
+    email: str = ""
+    phone: str = ""
     address: str = ""
     lead_time_days: int = 7
+
+
+class VendorUpdate(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    lead_time_days: Optional[int] = None
+
+
+VendorIn = VendorCreate
 
 
 # ---------- Product ----------
@@ -106,6 +202,10 @@ class SalesOrderIn(BaseModel):
     customer_id: int
     customer_address: str = ""
     salesperson_id: Optional[int] = None
+    lines: list[SOLineIn] = []
+
+
+class PlaceOrderIn(BaseModel):
     lines: list[SOLineIn] = []
 
 
@@ -157,3 +257,62 @@ class ManufacturingOrderIn(BaseModel):
 class WorkCenterIn(BaseModel):
     name: str
     capacity_per_hour: float = 1
+
+
+# ---------- Inventory Adjustment ----------
+class StockAdjustIn(BaseModel):
+    new_qty: float
+    reason: str = "Physical count"
+
+    @field_validator("new_qty")
+    @classmethod
+    def check_qty(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError("Adjusted stock quantity cannot be negative")
+        return v
+
+
+# ---------- Quality Control ----------
+class QualityInspectionIn(BaseModel):
+    mo_id: int
+    status: str = "Pending"
+    inspected_qty: float = 0
+    defects_found: int = 0
+    notes: str = ""
+
+
+class QualityInspectionUpdate(BaseModel):
+    status: Optional[str] = None
+    inspected_qty: Optional[float] = None
+    defects_found: Optional[int] = None
+    notes: Optional[str] = None
+
+
+# ---------- Invoicing & Payments ----------
+class InvoiceFromOrderIn(BaseModel):
+    sales_order_id: Optional[int] = None
+    purchase_order_id: Optional[int] = None
+    tax_rate: float = 18.0
+    due_days: int = 30
+    issue_immediately: bool = True
+    notes: str = ""
+
+
+class InvoiceUpdateIn(BaseModel):
+    status: Optional[str] = None
+    tax_rate: Optional[float] = None
+    due_days: Optional[int] = None
+    notes: Optional[str] = None
+
+
+class PaymentIn(BaseModel):
+    amount: float
+    method: str = "Bank Transfer"
+    reference: str = ""
+
+    @field_validator("amount")
+    @classmethod
+    def check_amount(cls, v: float) -> float:
+        if v <= 0:
+            raise ValueError("Payment amount must be greater than zero")
+        return v

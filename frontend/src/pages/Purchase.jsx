@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api, { money } from '../api'
+import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, StatusChip, Chip, Spinner, Field, Avatar, StepTracker, ViewToggle, Drawer, Modal, EmptyState, ProgressBar } from '../components/ui'
 import DataTable from '../components/DataTable'
 import ActivityTimeline from '../components/ActivityTimeline'
@@ -72,6 +73,7 @@ function KanbanPO({ rows, onOpen }) {
 }
 
 function CreatePO({ onClose, onDone }) {
+  const { toast } = useFeedback()
   const [vendors, setVendors] = useState([])
   const [users, setUsers] = useState([])
   const [products, setProducts] = useState([])
@@ -88,12 +90,16 @@ function CreatePO({ onClose, onDone }) {
   const removeLine = (i) => { const lines = form.lines.filter((_, idx) => idx !== i); setForm({ ...form, lines }) }
 
   const save = async () => {
-    await api.post('/purchase-orders', {
-      vendor_id: +form.vendor_id, vendor_address: form.vendor_address,
-      responsible_id: form.responsible_id ? +form.responsible_id : null,
-      lines: form.lines.filter((l) => l.product_id).map((l) => ({ product_id: +l.product_id, ordered_qty: +l.ordered_qty })),
-    })
-    onDone()
+    try {
+      await api.post('/purchase-orders', {
+        vendor_id: +form.vendor_id, vendor_address: form.vendor_address,
+        responsible_id: form.responsible_id ? +form.responsible_id : null,
+        lines: form.lines.filter((l) => l.product_id).map((l) => ({ product_id: +l.product_id, ordered_qty: +l.ordered_qty })),
+      })
+      onDone()
+    } catch (e) {
+      toast(e.response?.data?.detail || e.message || 'Failed to create PO', 'danger')
+    }
   }
 
   const selectedVendor = vendors.find(v => v.id === +form.vendor_id)
@@ -173,6 +179,7 @@ function CreatePO({ onClose, onDone }) {
 
 function DetailPO({ order, onClose, reload }) {
   const navigate = useNavigate()
+  const { toast } = useFeedback()
   const [receipts, setReceipts] = useState({})
   
   const canConfirm = order.status === 'Draft'
@@ -180,8 +187,12 @@ function DetailPO({ order, onClose, reload }) {
   const canCancel = !['Fully Received', 'Cancelled'].includes(order.status)
 
   const act = async (path, body) => {
-    await api.post(`/purchase-orders/${order.id}/${path}`, body || {})
-    await reload()
+    try {
+      await api.post(`/purchase-orders/${order.id}/${path}`, body || {})
+      await reload()
+    } catch (e) {
+      toast(e.response?.data?.detail || e.message || 'Action failed', 'danger')
+    }
   }
 
   const STEPS = ['Draft', 'Manager Approval', 'Confirmed', 'Receipt', 'Done']

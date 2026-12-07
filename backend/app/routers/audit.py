@@ -11,11 +11,13 @@ router = APIRouter(prefix="/api/audit-logs", tags=["audit"])
 @router.get("")
 def list_logs(db: Session = Depends(get_db), module: str | None = None,
               _=Depends(require_roles("Admin", "System Administrator", "Sales Administrator", "Business Owner")),
-              action: str | None = None, user: str | None = None, limit: int = 200):
+              action: str | None = None, user: str | None = None,
+              record: str | None = None, limit: int = 200):
     q = db.query(AuditLog)
     if module and module != "All Modules": q = q.filter(AuditLog.module == module)
     if action and action != "All Actions": q = q.filter(AuditLog.action == action)
     if user and user != "All Users": q = q.filter(AuditLog.user_name == user)
+    if record: q = q.filter(AuditLog.record_ref == record)
     rows = q.order_by(AuditLog.id.desc()).limit(limit).all()
     return {
         "summary": {

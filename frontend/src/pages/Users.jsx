@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
 import { useAuth } from '../auth'
-import { PageHeader, Field, Spinner } from '../components/ui'
+import { useFeedback } from '../components/FeedbackContext'
+import { PageHeader, Field, Spinner, Modal } from '../components/ui'
 
 const ROLES = [
   'System Administrator','Sales Administrator','Purchase Administrator',
-  'Manufacturing Administrator','Inventory Manager','Business Owner','Normal User',
+  'Manufacturing Administrator','Inventory Manager','Business Owner','Normal User','Customer',
 ]
 
 const ROLE_COLORS = {
@@ -16,14 +17,18 @@ const ROLE_COLORS = {
   'Inventory Manager': 'bg-neutral-bg text-neutral',
   'Business Owner': 'bg-rose-100 text-burgundy-800',
   'Normal User': 'bg-paper-50 text-ink-600',
+  'Customer': 'bg-info-bg text-info',
 }
 
+const AVATAR_SIZES = { 9: 'w-9 h-9', 10: 'w-10 h-10' }
+
 function Avatar({ user, size = 10 }) {
+  const dim = AVATAR_SIZES[size] || 'w-10 h-10'
   if (user.photo) {
-    return <img src={user.photo} alt={user.name} className={`w-${size} h-${size} rounded-full object-cover`} />
+    return <img src={user.photo} alt={user.name} className={`${dim} rounded-full object-cover`} />
   }
   return (
-    <div className={`w-${size} h-${size} rounded-full bg-rose-200 text-burgundy-800 grid place-items-center font-display font-semibold text-lg shrink-0`}>
+    <div className={`${dim} rounded-full bg-rose-200 text-burgundy-800 grid place-items-center font-display font-semibold text-lg shrink-0`}>
       {user.name?.[0] || 'U'}
     </div>
   )
@@ -33,9 +38,12 @@ const EMPTY_FORM = { name:'', login_id:'', email:'', password:'', role:'Normal U
 
 export default function Users() {
   const { user: me, isAdmin } = useAuth()
+  const { toast, confirm } = useFeedback()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(null)  // null | 'create' | user_obj
+  const [resetTarget, setResetTarget] = useState(null)
+  const [resetPw, setResetPw] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -79,14 +87,43 @@ export default function Users() {
   }
 
   const toggleStatus = async (u) => {
-    await api.patch(`/admin/users/${u.id}/status`)
-    load()
+    try {
+      await api.patch(`/admin/users/${u.id}/status`)
+      toast(`Updated status for ${u.name}`, 'success')
+      load()
+    } catch (e) {
+      toast(e?.response?.data?.detail || 'Failed to update status', 'danger')
+    }
   }
 
   const deleteUser = async (u) => {
-    if (!confirm(`Delete ${u.name}? This cannot be undone.`)) return
-    await api.delete(`/admin/users/${u.id}`)
-    load()
+    const ok = await confirm({
+      title: 'Delete / Deactivate User',
+      message: `Remove ${u.name}? If the user is linked to existing orders, their account will be deactivated instead.`,
+      confirmLabel: 'Proceed',
+      tone: 'danger',
+    })
+    if (!ok) return
+    try {
+      const { data } = await api.delete(`/admin/users/${u.id}`)
+      toast(data?.soft_deleted ? `${u.name} deactivated (referenced by existing records)` : `${u.name} deleted`, 'success')
+      load()
+    } catch (e) {
+      toast(e?.response?.data?.detail || 'Delete failed', 'danger')
+    }
+  }
+
+  const submitResetPassword = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await api.post(`/admin/users/${resetTarget.id}/reset-password`, { new_password: resetPw })
+      toast(`Password reset for ${resetTarget.name}`, 'success')
+      setResetTarget(null); setResetPw('')
+    } catch (err2) {
+      const detail = err2?.response?.data?.detail
+      toast(Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || 'Reset failed'), 'danger')
+    } finally { setBusy(false) }
   }
 
   const filtered = users.filter(u => {
@@ -151,8 +188,9 @@ export default function Users() {
                       <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />{u.status}
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
                     <button className="text-xs text-burgundy-800 hover:underline mr-3" onClick={() => openEdit(u)}>Edit</button>
+                    <button className="text-xs text-info hover:underline mr-3" onClick={() => { setResetTarget(u); setResetPw('') }}>Reset PW</button>
                     {u.id !== me?.id && (
                       <button className="text-xs text-danger hover:underline" onClick={() => deleteUser(u)}>Delete</button>
                     )}
@@ -216,6 +254,20 @@ export default function Users() {
             </div>
           </div>
         </div>
+      )}
+
+      {resetTarget && (
+        <Modal title={`Reset Password · ${resetTarget.name}`} onClose={() => setResetTarget(null)} size="max-w-md">
+          <form onSubmit={submitResetPassword} className="space-y-4">
+            <Field label="New Password (min 8 chars, upper, lower, digit)">
+              <input className="input" type="password" value={resetPw} onChange={e => setResetPw(e.target.value)} required autoFocus />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setResetTarget(null)}>Cancel</button>
+              <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Resetting…' : 'Reset Password'}</button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   )

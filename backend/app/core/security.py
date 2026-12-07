@@ -21,9 +21,9 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
-def create_access_token(subject: str, role: str) -> str:
+def create_access_token(subject: str, role: str, token_version: int = 1) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": str(subject), "role": role, "exp": expire}
+    payload = {"sub": str(subject), "role": role, "tv": token_version, "exp": expire}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -35,12 +35,15 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         user_id = payload.get("sub")
-        if user_id is None:
+        token_ver = payload.get("tv")
+        if user_id is None or token_ver is None:
             raise cred_exc
     except jwt.PyJWTError:
         raise cred_exc
     user = db.get(User, int(user_id))
     if not user:
+        raise cred_exc
+    if token_ver != getattr(user, "token_version", 1):
         raise cred_exc
     if getattr(user, "status", "Active") != "Active":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Account is inactive")

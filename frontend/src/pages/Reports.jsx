@@ -1,8 +1,16 @@
 import { useEffect, useState, useMemo } from 'react'
 import api, { money } from '../api'
+import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, StatCard, Chip, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
 import { ExportButton } from '../components/ExportButton'
+
+const PDF_REPORTS = [
+  { key: 'executive', label: 'Executive Summary PDF' },
+  { key: 'inventory', label: 'Inventory Health PDF' },
+  { key: 'manufacturing', label: 'Manufacturing PDF' },
+  { key: 'procurement', label: 'Procurement PDF' },
+]
 
 const TABS = ['Sales', 'Inventory Aging', 'Purchase', 'Manufacturing']
 const RANGES = [
@@ -13,7 +21,9 @@ const RANGES = [
 ]
 
 export default function Reports() {
+  const { toast } = useFeedback()
   const [tab, setTab] = useState('Sales')
+  const [downloading, setDownloading] = useState('')
   const [range, setRange] = useState(30)
   
   const [sales, setSales] = useState(null)
@@ -30,13 +40,13 @@ export default function Reports() {
       api.get('/purchase-orders').catch(() => ({ data: [] })),
       api.get('/manufacturing-orders').catch(() => ({ data: [] })),
       api.get('/products').catch(() => ({ data: [] })),
-      api.get('/audit?limit=500').catch(() => ({ data: [] })),
+      api.get('/audit-logs?limit=500').catch(() => ({ data: { logs: [] } })),
     ]).then(([s, p, m, prod, aud]) => {
       setSales(s.data || [])
       setPurchase(p.data || [])
       setMfg(m.data || [])
       setProducts(prod.data || [])
-      setAudit(Array.isArray(aud.data) ? aud.data : aud.data?.items || [])
+      setAudit(Array.isArray(aud.data) ? aud.data : aud.data?.logs || aud.data?.items || [])
     }).finally(() => setLoading(false))
   }, [])
 
@@ -127,7 +137,7 @@ export default function Reports() {
     audit.forEach(a => {
       // Stock updates or PO receipts might mention the product reference
       if ((a.module === 'Product' || a.module === 'Stock') && a.record_ref) {
-        const pDate = new Date(a.timestamp).getTime()
+        const pDate = new Date(a.timestamp || a.created_at).getTime()
         if (!lastMoves[a.record_ref] || pDate > lastMoves[a.record_ref]) {
           lastMoves[a.record_ref] = pDate
         }
@@ -162,6 +172,33 @@ export default function Reports() {
     <div className="animate-fade-in">
       <PageHeader title="Reports Center" subtitle="Business Intelligence & Analytics"
         actions={<>
+          <div className="flex flex-wrap gap-2">
+            {PDF_REPORTS.map((r) => (
+              <button
+                key={r.key}
+                className="btn-secondary text-xs py-1.5 px-3"
+                disabled={downloading === r.key}
+                onClick={async () => {
+                  setDownloading(r.key)
+                  try {
+                    const res = await api.get(`/reports/${r.key}.pdf`, { responseType: 'blob' })
+                    const url = URL.createObjectURL(res.data)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = `shiv-${r.key}-report.pdf`
+                    document.body.appendChild(a); a.click()
+                    document.body.removeChild(a); URL.revokeObjectURL(url)
+                  } catch (e) {
+                    toast(e.response?.data?.detail || 'Failed to download PDF report', 'danger')
+                  } finally {
+                    setDownloading('')
+                  }
+                }}
+              >
+                {downloading === r.key ? 'Downloading…' : `📄 ${r.label}`}
+              </button>
+            ))}
+          </div>
           <div className="flex bg-paper-0 border border-line rounded-lg p-0.5">
             {RANGES.map(r => (
               <button key={r.label} onClick={() => setRange(r.days)}

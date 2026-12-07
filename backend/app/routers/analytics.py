@@ -12,6 +12,7 @@ from app.core.permissions import require_permission
 from app.models.sales import SalesOrder, SaleOrderLine
 from app.models.purchase import PurchaseOrder, PurchaseOrderLine
 from app.models.manufacturing import ManufacturingOrder
+from app.models.enums import POStatus, MOStatus
 from app.models.product import Product
 from app.models.stock import StockLedger
 from app.models.audit import AuditLog
@@ -30,12 +31,12 @@ def analytics_summary(
 ):
     # --- Sales KPIs ---
     so_all = db.query(SalesOrder).all()
-    so_confirmed = [s for s in so_all if s.status not in ("Draft", "Cancelled")]
-    so_delivered = [s for s in so_all if s.status == "Delivered"]
+    so_confirmed = [s for s in so_all if s.status not in ("PENDING", "CANCELLED", "OUT_OF_STOCK")]
+    so_delivered = [s for s in so_all if s.status in ("DISPATCHED", "DELIVERED")]
     total_revenue = sum(
-        sum(l.sales_price * l.delivered_qty for l in s.lines) for s in so_delivered
+        sum(l.sales_price * (l.delivered_qty or l.ordered_qty) for l in s.lines) for s in so_delivered
     )
-    pending_so = len([s for s in so_all if s.status == "Confirmed"])
+    pending_so = len([s for s in so_all if s.status in ("PENDING", "CONFIRMED", "PENDING_PROCUREMENT", "BACKORDER")])
 
     # Monthly revenue (last 6 months)
     monthly_revenue = []
@@ -46,17 +47,17 @@ def analytics_summary(
         for s in so_delivered:
             created = s.created_at
             if created and start <= created.replace(tzinfo=timezone.utc) < end.replace(tzinfo=timezone.utc):
-                rev += sum(l.sales_price * l.delivered_qty for l in s.lines)
+                rev += sum(l.sales_price * (l.delivered_qty or l.ordered_qty) for l in s.lines)
         label = end.strftime("%b %Y")
         monthly_revenue.append({"month": label, "revenue": round(rev, 2)})
 
     # --- Purchase KPIs ---
     po_all = db.query(PurchaseOrder).all()
-    po_received = [p for p in po_all if p.status == "Received"]
+    po_received = [p for p in po_all if p.status in (POStatus.fully_received.value, POStatus.partially_received.value)]
     total_purchase_cost = sum(
-        sum(l.cost_price * l.received_qty for l in p.lines) for p in po_received
+        sum(l.cost_price * (l.received_qty or l.ordered_qty) for l in p.lines) for p in po_received
     )
-    pending_po = len([p for p in po_all if p.status == "Confirmed"])
+    pending_po = len([p for p in po_all if p.status in (POStatus.confirmed.value, POStatus.partially_received.value)])
 
     # Monthly purchase cost (last 6 months)
     monthly_purchase = []
@@ -67,15 +68,15 @@ def analytics_summary(
         for p in po_received:
             created = p.created_at
             if created and start <= created.replace(tzinfo=timezone.utc) < end.replace(tzinfo=timezone.utc):
-                cost += sum(l.cost_price * l.received_qty for l in p.lines)
+                cost += sum(l.cost_price * (l.received_qty or l.ordered_qty) for l in p.lines)
         label = end.strftime("%b %Y")
         monthly_purchase.append({"month": label, "cost": round(cost, 2)})
 
     # --- Manufacturing KPIs ---
     mo_all = db.query(ManufacturingOrder).all()
-    mo_done = [m for m in mo_all if m.status == "Done"]
-    mo_in_progress = [m for m in mo_all if m.status == "In Progress"]
-    mo_planned = [m for m in mo_all if m.status == "Planned"]
+    mo_done = [m for m in mo_all if m.status == MOStatus.done.value]
+    mo_in_progress = [m for m in mo_all if m.status == MOStatus.in_progress.value]
+    mo_planned = [m for m in mo_all if m.status in (MOStatus.draft.value, MOStatus.confirmed.value)]
 
     # --- Inventory KPIs ---
     products = db.query(Product).all()

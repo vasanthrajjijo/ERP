@@ -37,20 +37,22 @@ function PasswordInput({ value, onChange, placeholder = 'Password' }) {
 }
 
 export default function Signup() {
-  const { setUser } = useAuth()
-  const nav = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [err, setErr] = useState('')
+  const [doneMsg, setDoneMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   const submit = async (e) => {
     e.preventDefault()
-    setErr('')
+    setErr(''); setDoneMsg('')
     if (!form.name.trim()) return setErr('Full name is required')
     if (!form.email.trim()) return setErr('Email is required')
     if (form.password.length < 8) return setErr('Password must be at least 8 characters')
+    if (!/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password) || !/[0-9]/.test(form.password)) {
+      return setErr('Password must include uppercase, lowercase, and a digit')
+    }
     if (form.password !== form.confirm) return setErr('Passwords do not match')
 
     setBusy(true)
@@ -60,12 +62,10 @@ export default function Signup() {
         email: form.email.trim(),
         password: form.password,
       })
-      localStorage.setItem('token', data.access_token)
-      localStorage.setItem('user', JSON.stringify(data.user))
-      setUser(data.user)
-      nav('/login')
+      setDoneMsg(data.message || 'Account created and pending administrator approval.')
     } catch (e) {
-      setErr(e?.response?.data?.detail || 'Signup failed. Please try again.')
+      const detail = e?.response?.data?.detail
+      setErr(Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || 'Signup failed. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -96,6 +96,15 @@ export default function Signup() {
           <p className="text-ink-400 text-sm mb-8">Enter your details to get started</p>
 
           {err && <div className="mb-4 p-3 rounded-xl bg-danger-bg text-danger text-sm">{err}</div>}
+          {doneMsg && (
+            <div className="mb-4 p-4 rounded-xl bg-success-bg text-success text-sm space-y-2">
+              <div className="font-semibold">Registration Submitted</div>
+              <div>{doneMsg}</div>
+              <Link to="/login" className="inline-block text-burgundy-800 font-semibold hover:underline">
+                Go to Sign In →
+              </Link>
+            </div>
+          )}
 
           <label className="label">Full Name</label>
           <input className="input mb-4 w-full" value={form.name} onChange={set('name')} placeholder="Your full name" />

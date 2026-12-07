@@ -8,6 +8,19 @@ api.interceptors.request.use((cfg) => {
   return cfg
 })
 
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    const url = err.config?.url || ''
+    if (err.response?.status === 401 && !url.includes('/auth/login') && !url.includes('/auth/signup')) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      window.dispatchEvent(new Event('auth:unauthorized'))
+    }
+    return Promise.reject(err)
+  }
+)
+
 export const money = (n) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 

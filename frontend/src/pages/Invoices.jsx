@@ -1,111 +1,286 @@
 import { useEffect, useState, useMemo } from 'react'
 import api, { money } from '../api'
-import { PageHeader, Spinner, Chip, EmptyState } from '../components/ui'
+import { useAuth } from '../auth'
+import { useFeedback } from '../components/FeedbackContext'
+import { PageHeader, Spinner, Chip, EmptyState, Modal, Field } from '../components/ui'
 import DataTable from '../components/DataTable'
 import { InvoicePrintView } from '../components/ExportButton'
 
+const INV_TONE = {
+  Draft: 'neutral',
+  Issued: 'info',
+  'Partially Paid': 'warning',
+  Paid: 'success',
+  Overdue: 'danger',
+}
+
 export default function Invoices() {
-  const [sales, setSales] = useState(null)
-  const [purchase, setPurchase] = useState(null)
-  const [view, setView] = useState('Receivable') // Receivable (Sales) or Payable (Purchase)
+  const { isCustomer } = useAuth()
+  const { toast } = useFeedback()
+  const customerMode = isCustomer()
+
+  const [invoices, setInvoices] = useState(null)
+  const [sales, setSales] = useState([])
+  const [purchase, setPurchase] = useState([])
+  const [view, setView] = useState('Receivable')
   const [printInvoice, setPrintInvoice] = useState(null)
+  const [payModal, setPayModal] = useState(null)
+  const [payForm, setPayForm] = useState({ amount: '', method: 'Bank Transfer', reference: '' })
+  const [genModal, setGenModal] = useState(false)
+  const [genForm, setGenForm] = useState({ orderId: '', tax_rate: 18, due_days: 30, notes: '' })
+  const [busy, setBusy] = useState(false)
 
   const load = () => {
-    api.get('/sales-orders').then(r => setSales(r.data))
-    api.get('/purchase-orders').then(r => setPurchase(r.data))
+    api.get('/invoices').then((r) => setInvoices(r.data)).catch(() => setInvoices([]))
+    if (!customerMode) {
+      api.get('/sales-orders').then((r) => setSales(r.data)).catch(() => setSales([]))
+      api.get('/purchase-orders').then((r) => setPurchase(r.data)).catch(() => setPurchase([]))
+    }
   }
-  
+
   useEffect(() => { load() }, [])
 
-  const invoices = useMemo(() => {
-    if (view === 'Receivable' && sales) {
-      return sales.filter(s => s.status !== 'Draft' && s.status !== 'Cancelled').map(s => ({
-        id: s.id,
-        reference: `INV-${s.reference}`,
-        source: s.reference,
-        partner: s.customer,
-        date: s.created_at?.slice(0, 10),
-        amount: s.total,
-        status: s.status === 'Fully Delivered' ? 'Paid' : 'Open'
-      }))
-    } else if (view === 'Payable' && purchase) {
-      return purchase.filter(p => p.status !== 'Draft' && p.status !== 'Cancelled').map(p => ({
-        id: p.id,
-        reference: `BILL-${p.reference}`,
-        source: p.reference,
-        partner: p.vendor,
-        date: p.created_at?.slice(0, 10),
-        amount: p.total,
-        status: p.status === 'Fully Received' ? 'Paid' : 'Open'
-      }))
+  const rows = useMemo(() => {
+    if (!invoices) return []
+    return invoices.filter((i) => i.invoice_type === view)
+  }, [invoices, view])
+
+  const eligibleOrders = useMemo(() => {
+    if (!invoices) return []
+    if (view === 'Receivable') {
+      const invoicedIds = new Set(invoices.map((i) => i.sales_order_id).filter(Boolean))
+      return sales.filter((s) => !['PENDING', 'CANCELLED'].includes(s.status) && !invoicedIds.has(s.id))
     }
-    return []
-  }, [sales, purchase, view])
+    const invoicedIds = new Set(invoices.map((i) => i.purchase_order_id).filter(Boolean))
+    return purchase.filter((p) => !['Draft', 'Cancelled'].includes(p.status) && !invoicedIds.has(p.id))
+  }, [invoices, sales, purchase, view])
 
-  if (!sales || !purchase) return <Spinner />
+  if (!invoices) return <Spinner />
 
-  const handlePrint = (r) => {
-    const isSales = view === 'Receivable'
-    const order = isSales ? sales.find(s => s.reference === r.source) : purchase.find(p => p.reference === r.source)
-    
+  const handlePrint = (inv) => {
     setPrintInvoice({
-      number: r.reference,
-      date: r.date,
-      customer: r.partner,
-      address: 'On File',
-      total: r.amount,
-      lines: order?.components || order?.lines || [{ product: 'Order Total', qty: 1, price: r.amount, total: r.amount }]
+      number: inv.reference,
+      date: inv.created_at?.slice(0, 10),
+      customer: inv.partner,
+      address: inv.partner_address || 'On File',
+      total: inv.total_amount,
+      lines: inv.lines?.length ? inv.lines : [{ product: inv.source_ref || 'Order Total', qty: 1, price: inv.total_amount, total: inv.total_amount }],
     })
-    
-    setTimeout(() => {
-      window.print()
-      // Note: In a real app we might want to clear this after print dialog closes,
-      // but keeping it rendered is harmless since it's `hidden print:block`.
-    }, 100)
+    setTimeout(() => { window.print() }, 100)
+  }
+
+  const openPayment = (inv) => {
+    setPayForm({ amount: inv.balance_due, method: 'Bank Transfer', reference: '' })
+    setPayModal(inv)
+  }
+
+  const submitPayment = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await api.post(`/invoices/${payModal.id}/payments`, {
+        amount: Number(payForm.amount),
+        method: payForm.method,
+        reference: payForm.reference,
+      })
+      toast(`Payment recorded for ${payModal.reference}`, 'success')
+      setPayModal(null)
+      load()
+    } catch (err) {
+      toast(err.response?.data?.detail || err.message || 'Payment failed', 'danger')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitGenerate = async (e) => {
+    e.preventDefault()
+    if (!genForm.orderId) return
+    setBusy(true)
+    try {
+      const payload = {
+        tax_rate: Number(genForm.tax_rate),
+        due_days: Number(genForm.due_days),
+        notes: genForm.notes,
+        issue_immediately: true,
+      }
+      if (view === 'Receivable') payload.sales_order_id = Number(genForm.orderId)
+      else payload.purchase_order_id = Number(genForm.orderId)
+
+      const { data } = await api.post('/invoices/from-order', payload)
+      toast(`Created ${data.reference}`, 'success')
+      setGenModal(false)
+      setGenForm({ orderId: '', tax_rate: 18, due_days: 30, notes: '' })
+      load()
+    } catch (err) {
+      toast(err.response?.data?.detail || err.message || 'Failed to generate invoice', 'danger')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <>
-    <div className="animate-fade-in pb-10 print:hidden">
-      <PageHeader title="Invoicing & Billing" subtitle="Financial Operations" />
+      <div className="animate-fade-in pb-10 print:hidden">
+        <PageHeader
+          title="Invoicing & Billing"
+          subtitle="Financial Operations"
+          actions={!customerMode && (
+            <button
+              className="btn-primary"
+              onClick={() => {
+                setGenForm({ orderId: eligibleOrders[0]?.id || '', tax_rate: 18, due_days: 30, notes: '' })
+                setGenModal(true)
+              }}
+              disabled={eligibleOrders.length === 0}
+              title={eligibleOrders.length === 0 ? 'All eligible orders are already invoiced' : ''}
+            >
+              + Generate {view === 'Receivable' ? 'Invoice' : 'Vendor Bill'}
+            </button>
+          )}
+        />
 
-      <div className="flex bg-paper-0 border border-line rounded-lg p-0.5 w-fit mb-6 shadow-sm">
-        <button onClick={() => setView('Receivable')} className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${view === 'Receivable' ? 'bg-burgundy-800 text-white shadow-sm' : 'text-ink-500 hover:text-ink-900 hover:bg-paper-50'}`}>
-          Accounts Receivable (Sales)
-        </button>
-        <button onClick={() => setView('Payable')} className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${view === 'Payable' ? 'bg-burgundy-800 text-white shadow-sm' : 'text-ink-500 hover:text-ink-900 hover:bg-paper-50'}`}>
-          Accounts Payable (Purchase)
-        </button>
-      </div>
-
-      <div className="card overflow-hidden">
-        <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-          <span className="font-semibold text-ink-900">{view}s</span>
-          <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{invoices.length} invoices</span>
+        <div className="flex bg-paper-0 border border-line rounded-lg p-0.5 w-fit mb-6 shadow-sm">
+          <button
+            onClick={() => setView('Receivable')}
+            className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${view === 'Receivable' ? 'bg-burgundy-800 text-white shadow-sm' : 'text-ink-500 hover:text-ink-900 hover:bg-paper-50'}`}
+          >
+            Accounts Receivable (Sales)
+          </button>
+          {!customerMode && (
+            <button
+              onClick={() => setView('Payable')}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${view === 'Payable' ? 'bg-burgundy-800 text-white shadow-sm' : 'text-ink-500 hover:text-ink-900 hover:bg-paper-50'}`}
+            >
+              Accounts Payable (Purchase)
+            </button>
+          )}
         </div>
-        {invoices.length > 0 ? (
-          <DataTable rows={invoices} columns={[
-            { key: 'reference', label: 'Invoice No', mono: true, render: r => <span className="font-bold text-burgundy-800">{r.reference}</span> },
-            { key: 'source', label: 'Source Order', mono: true },
-            { key: 'date', label: 'Date' },
-            { key: 'partner', label: view === 'Receivable' ? 'Customer' : 'Vendor', render: r => <span className="font-medium text-ink-900">{r.partner}</span> },
-            { key: 'amount', label: 'Amount', right: true, mono: true, render: r => <span className="font-semibold">{money(r.amount)}</span> },
-            { key: 'status', label: 'Payment Status', right: true, render: r => (
-              <Chip tone={r.status === 'Paid' ? 'success' : 'warning'}>{r.status}</Chip>
-            )},
-            { key: 'action', label: '', right: true, render: (r) => (
-              <button className="btn-secondary py-1 px-3 text-xs" onClick={() => handlePrint(r)}>Print PDF</button>
+
+        <div className="card overflow-hidden">
+          <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
+            <span className="font-semibold text-ink-900">{view === 'Receivable' ? 'Customer Invoices' : 'Vendor Bills'}</span>
+            <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{rows.length} records</span>
+          </div>
+          {rows.length > 0 ? (
+            <DataTable
+              rows={rows}
+              columns={[
+                { key: 'reference', label: 'Invoice No', mono: true, render: (r) => <span className="font-bold text-burgundy-800">{r.reference}</span> },
+                { key: 'source_ref', label: 'Source Order', mono: true },
+                { key: 'partner', label: view === 'Receivable' ? 'Customer' : 'Vendor', render: (r) => <span className="font-medium text-ink-900">{r.partner}</span> },
+                { key: 'due_date', label: 'Due Date', render: (r) => r.due_date?.slice(0, 10) || '—' },
+                { key: 'total_amount', label: 'Total (incl. GST)', right: true, mono: true, render: (r) => <span className="font-semibold">{money(r.total_amount)}</span> },
+                { key: 'balance_due', label: 'Balance Due', right: true, mono: true, render: (r) => <span className={r.balance_due > 0 ? 'text-danger font-semibold' : 'text-success'}>{money(r.balance_due)}</span> },
+                { key: 'status', label: 'Status', render: (r) => <Chip tone={INV_TONE[r.status] || 'neutral'}>{r.status}</Chip> },
+                {
+                  key: 'action', label: '', right: true, render: (r) => (
+                    <div className="flex justify-end gap-2">
+                      {!customerMode && r.status !== 'Paid' && (
+                        <button className="btn-primary py-1 px-3 text-xs" onClick={() => openPayment(r)}>
+                          Record Payment
+                        </button>
+                      )}
+                      <button className="btn-secondary py-1 px-3 text-xs" onClick={() => handlePrint(r)}>
+                        Print PDF
+                      </button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          ) : <EmptyState title={`No ${view.toLowerCase()} records found`} type="default" />}
+        </div>
+      </div>
+
+      {/* Record Payment Modal */}
+      {payModal && (
+        <Modal title={`Record Payment · ${payModal.reference}`} onClose={() => setPayModal(null)} size="max-w-md">
+          <form onSubmit={submitPayment} className="space-y-4">
+            <div className="p-3 rounded-xl bg-paper-50 border border-line text-sm flex justify-between">
+              <span className="text-ink-500">Remaining Balance</span>
+              <span className="font-mono font-bold text-burgundy-800">{money(payModal.balance_due)}</span>
+            </div>
+            <Field label="Payment Amount (₹)">
+              <input className="input" type="number" step="0.01" min="0.01" max={payModal.balance_due}
+                value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} required />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Method">
+                <select className="input" value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })}>
+                  <option>Bank Transfer</option>
+                  <option>UPI</option>
+                  <option>Card</option>
+                  <option>Cash</option>
+                </select>
+              </Field>
+              <Field label="Payment Ref / UTR">
+                <input className="input" value={payForm.reference} onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })} placeholder="UTR / Txn ID" />
+              </Field>
+            </div>
+            {payModal.payments?.length > 0 && (
+              <div className="pt-2 border-t border-line">
+                <div className="eyebrow text-xs mb-2">Previous Payments</div>
+                <div className="space-y-1 max-h-28 overflow-y-auto text-xs">
+                  {payModal.payments.map((p) => (
+                    <div key={p.id} className="flex justify-between text-ink-600">
+                      <span>{p.paid_at?.slice(0, 10)} · {p.method} {p.reference ? `(${p.reference})` : ''}</span>
+                      <span className="font-mono font-semibold">{money(p.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
-          ]} />
-        ) : <EmptyState title={`No ${view.toLowerCase()}s found`} type="default" />}
-      </div>
-    </div>
-    
-    {printInvoice && (
-      <div className="hidden print:block w-full bg-white absolute top-0 left-0 z-[100] min-h-screen">
-        <InvoicePrintView invoice={printInvoice} />
-      </div>
-    )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" className="btn-secondary" onClick={() => setPayModal(null)}>Cancel</button>
+              <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Recording…' : 'Save Payment'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Generate Invoice Modal */}
+      {genModal && (
+        <Modal title={`Generate ${view === 'Receivable' ? 'Customer Invoice' : 'Vendor Bill'}`} onClose={() => setGenModal(false)} size="max-w-md">
+          <form onSubmit={submitGenerate} className="space-y-4">
+            <Field label={view === 'Receivable' ? 'Sales Order' : 'Purchase Order'}>
+              <select className="input" value={genForm.orderId} onChange={(e) => setGenForm({ ...genForm, orderId: e.target.value })} required>
+                <option value="">Select order…</option>
+                {eligibleOrders.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.reference} — {o.customer || o.vendor} ({money(o.total)})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="GST / Tax Rate (%)">
+                <input className="input" type="number" step="0.5" min="0" value={genForm.tax_rate}
+                  onChange={(e) => setGenForm({ ...genForm, tax_rate: e.target.value })} />
+              </Field>
+              <Field label="Payment Terms (Days)">
+                <input className="input" type="number" min="0" value={genForm.due_days}
+                  onChange={(e) => setGenForm({ ...genForm, due_days: e.target.value })} />
+              </Field>
+            </div>
+            <Field label="Notes">
+              <textarea className="input" value={genForm.notes} onChange={(e) => setGenForm({ ...genForm, notes: e.target.value })} placeholder="Optional billing notes..." />
+            </Field>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" className="btn-secondary" onClick={() => setGenModal(false)}>Cancel</button>
+              <button type="submit" className="btn-primary" disabled={busy || !genForm.orderId}>
+                {busy ? 'Generating…' : 'Generate'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {printInvoice && (
+        <div className="hidden print:block w-full bg-white absolute top-0 left-0 z-[100] min-h-screen">
+          <InvoicePrintView invoice={printInvoice} />
+        </div>
+      )}
     </>
   )
 }

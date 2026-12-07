@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.security import get_current_user
+from app.core.permissions import require_permission
 from app.models.bom import BillOfMaterial, BomComponent, BomOperation
 from app.schemas import BomIn
 from app.serializers import bom_dict
@@ -11,7 +11,8 @@ router = APIRouter(prefix="/api/boms", tags=["boms"])
 
 
 @router.get("")
-def list_boms(db: Session = Depends(get_db), product_id: int | None = None):
+def list_boms(db: Session = Depends(get_db), product_id: int | None = None,
+              _=Depends(require_permission("Manufacturing", "view"))):
     q = db.query(BillOfMaterial)
     if product_id:
         q = q.filter(BillOfMaterial.finished_product_id == product_id)
@@ -19,14 +20,16 @@ def list_boms(db: Session = Depends(get_db), product_id: int | None = None):
 
 
 @router.get("/{bid}")
-def get_bom(bid: int, db: Session = Depends(get_db)):
+def get_bom(bid: int, db: Session = Depends(get_db),
+            _=Depends(require_permission("Manufacturing", "view"))):
     b = db.get(BillOfMaterial, bid)
     if not b: raise HTTPException(404, "BoM not found")
     return bom_dict(db, b)
 
 
 @router.post("")
-def create_bom(body: BomIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
+def create_bom(body: BomIn, db: Session = Depends(get_db),
+               user=Depends(require_permission("Manufacturing", "create"))):
     b = BillOfMaterial(reference=sequence.next_ref(db, BillOfMaterial, "BOM"),
                        finished_product_id=body.finished_product_id, quantity=body.quantity)
     for c in body.components:
@@ -42,7 +45,8 @@ def create_bom(body: BomIn, db: Session = Depends(get_db), user=Depends(get_curr
 
 
 @router.put("/{bid}")
-def update_bom(bid: int, body: BomIn, db: Session = Depends(get_db), user=Depends(get_current_user)):
+def update_bom(bid: int, body: BomIn, db: Session = Depends(get_db),
+               user=Depends(require_permission("Manufacturing", "edit"))):
     b = db.get(BillOfMaterial, bid)
     if not b: raise HTTPException(404, "BoM not found")
     b.finished_product_id = body.finished_product_id

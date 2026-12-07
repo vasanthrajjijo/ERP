@@ -9,6 +9,9 @@ from .stock import StockLedger
 from .audit import AuditLog
 from .intelligence import AiInsight, VendorScore
 from .rbac import Role, Permission, RolePermission
+from .quality import QualityInspection
+from .invoice import Invoice, Payment
+from .sequence import SequenceCounter
 
 __all__ = [
     "User", "Customer", "Vendor", "Product",
@@ -17,4 +20,5 @@ __all__ = [
     "ManufacturingOrder", "MoComponent", "MoWorkOrder",
     "StockLedger", "AuditLog", "AiInsight", "VendorScore",
     "Role", "Permission", "RolePermission",
+    "QualityInspection", "Invoice", "Payment", "SequenceCounter",
 ]

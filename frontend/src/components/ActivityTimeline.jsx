@@ -61,9 +61,17 @@ export default function ActivityTimeline({ module: mod, reference, maxItems = 10
     if (reference) params.set('record', reference)
     params.set('limit', maxItems)
 
-    api.get(`/audit?${params}`).then(r => {
-      const data = r.data?.items || r.data || []
-      setEvents(Array.isArray(data) ? data.slice(0, maxItems) : [])
+    api.get(`/audit-logs?${params}`).then(r => {
+      const raw = r.data?.logs || r.data?.items || r.data || []
+      const data = (Array.isArray(raw) ? raw : []).map(e => ({
+        ...e,
+        timestamp: e.timestamp || e.created_at,
+        user_name: e.user_name || e.user,
+        detail: e.detail || (e.field_changed
+          ? `${e.field_changed}: ${e.old_value || '—'} → ${e.new_value || '—'}`
+          : (e.new_value || '')),
+      }))
+      setEvents(data.slice(0, maxItems))
     }).catch(() => setEvents([])).finally(() => setLoading(false))
   }, [mod, reference, maxItems])
 

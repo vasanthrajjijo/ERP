@@ -94,8 +94,8 @@ def _bytes(pdf: Report) -> bytes:
 def executive_report(db: Session) -> bytes:
     pdf = Report(); pdf.title_text = "Monthly Executive Report"; pdf.add_page()
     revenue = sum(l.total for l in db.query(SaleOrderLine).join(SalesOrder)
-                  .filter(SalesOrder.status.in_([SOStatus.fully_delivered.value,
-                                                 SOStatus.partially_delivered.value])).all())
+                  .filter(SalesOrder.status.in_([SOStatus.delivered.value,
+                                                 SOStatus.dispatched.value])).all())
     h = health.compute(db)
     pdf.kpi_row([
         ("Revenue (INR)", f"{revenue:,.0f}"),

@@ -13,14 +13,30 @@ const ROLE_BADGE = {
   'Inventory Manager':    'bg-neutral-bg text-neutral',
   'Business Owner':       'bg-rose-100 text-burgundy-800',
   'Normal User':          'bg-paper-50 text-ink-600',
+  'Customer':             'bg-info-bg text-info',
 }
 
-function Avatar({ user, size = 24, onUpload }) {
+const AVATAR_SIZE_MAP = {
+  16: 'w-16 h-16',
+  20: 'w-20 h-20',
+  24: 'w-24 h-24',
+}
+
+function Avatar({ user, size = 24, onUpload, onError }) {
   const inputRef = useRef()
+  const dimClass = AVATAR_SIZE_MAP[size] || 'w-24 h-24'
 
   const handleFile = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      onError?.('Photo must be PNG, JPEG, or WebP')
+      return
+    }
+    if (file.size > 500 * 1024) {
+      onError?.('Photo must be smaller than 500 KB')
+      return
+    }
     const reader = new FileReader()
     reader.onload = () => onUpload(reader.result)
     reader.readAsDataURL(file)
@@ -30,9 +46,9 @@ function Avatar({ user, size = 24, onUpload }) {
     <div className="relative group">
       {user.photo ? (
         <img src={user.photo} alt={user.name}
-          className={`w-${size} h-${size} rounded-2xl object-cover border-4 border-rose-200`} />
+          className={`${dimClass} rounded-2xl object-cover border-4 border-rose-200`} />
       ) : (
-        <div className={`w-${size} h-${size} rounded-2xl bg-rose-200 text-burgundy-800 grid place-items-center font-display text-5xl border-4 border-white shadow-lg`}>
+        <div className={`${dimClass} rounded-2xl bg-rose-200 text-burgundy-800 grid place-items-center font-display text-5xl border-4 border-white shadow-lg`}>
           {user.name?.[0] || 'U'}
         </div>
       )}
@@ -65,6 +81,10 @@ export default function Profile() {
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [pwForm, setPwForm] = useState({ current_password: '', new_password: '', confirm: '' })
+  const [pwMsg, setPwMsg] = useState('')
+  const [pwErr, setPwErr] = useState('')
+  const [pwBusy, setPwBusy] = useState(false)
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
 
@@ -77,8 +97,31 @@ export default function Profile() {
       setUser(data)
       setSaved(true); setTimeout(() => setSaved(false), 2000)
     } catch (e) {
-      setErr(e?.response?.data?.detail || 'Save failed')
+      const detail = e?.response?.data?.detail
+      setErr(Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || 'Save failed'))
     } finally { setBusy(false) }
+  }
+
+  const changePassword = async (e) => {
+    e.preventDefault()
+    setPwErr(''); setPwMsg('')
+    if (pwForm.new_password !== pwForm.confirm) {
+      setPwErr('New passwords do not match')
+      return
+    }
+    setPwBusy(true)
+    try {
+      const { data } = await api.post('/auth/change-password', {
+        current_password: pwForm.current_password,
+        new_password: pwForm.new_password,
+      })
+      if (data.access_token) localStorage.setItem('token', data.access_token)
+      setPwForm({ current_password: '', new_password: '', confirm: '' })
+      setPwMsg('Password updated successfully')
+    } catch (e2) {
+      const detail = e2?.response?.data?.detail
+      setPwErr(Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || 'Password update failed'))
+    } finally { setPwBusy(false) }
   }
 
   return (
@@ -93,7 +136,8 @@ export default function Profile() {
             <Avatar
               user={{ ...user, photo: form.photo }}
               size={24}
-              onUpload={photo => setForm(f => ({ ...f, photo }))}
+              onUpload={photo => { setErr(''); setForm(f => ({ ...f, photo })) }}
+              onError={msg => setErr(msg)}
             />
             <div className="mt-2 sm:mt-14">
               <div className="font-display text-2xl text-ink-900 leading-none">{form.name || user?.name}</div>
@@ -183,6 +227,32 @@ export default function Profile() {
           </p>
         )}
       </div>
+
+      {/* Change Password */}
+      <form onSubmit={changePassword} className="card p-6 mt-6">
+        <div className="eyebrow mb-4">Security · Change Password</div>
+        {pwErr && <div className="mb-4 p-3 bg-danger-bg text-danger rounded-xl text-sm">{pwErr}</div>}
+        {pwMsg && <div className="mb-4 p-3 bg-success-bg text-success rounded-xl text-sm">{pwMsg}</div>}
+        <div className="grid sm:grid-cols-3 gap-4">
+          <Field label="Current Password">
+            <input className="input" type="password" value={pwForm.current_password}
+              onChange={e => setPwForm(f => ({ ...f, current_password: e.target.value }))} required />
+          </Field>
+          <Field label="New Password">
+            <input className="input" type="password" value={pwForm.new_password}
+              onChange={e => setPwForm(f => ({ ...f, new_password: e.target.value }))} required />
+          </Field>
+          <Field label="Confirm New Password">
+            <input className="input" type="password" value={pwForm.confirm}
+              onChange={e => setPwForm(f => ({ ...f, confirm: e.target.value }))} required />
+          </Field>
+        </div>
+        <div className="mt-4">
+          <button className="btn-secondary" type="submit" disabled={pwBusy}>
+            {pwBusy ? 'Updating…' : 'Update Password'}
+          </button>
+        </div>
+      </form>
     </div>
   )
 }

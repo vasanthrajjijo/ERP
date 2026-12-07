@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
+import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, Chip, Drawer, Field, Avatar, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
 import ActivityTimeline from '../components/ActivityTimeline'
 import { getProductImage } from '../data/productImages'
 
 export default function Warehouse() {
+  const { toast } = useFeedback()
   const [products, setProducts] = useState(null)
   const [adjust, setAdjust] = useState(null) // Product being adjusted
   const [newQty, setNewQty] = useState('')
@@ -16,32 +18,19 @@ export default function Warehouse() {
 
   const submitAdjustment = async () => {
     if (!adjust || newQty === '') return
-    const diff = Number(newQty) - adjust.on_hand_qty
-    
-    // Update product qty via standard API
-    await api.put(`/products/${adjust.id}`, {
-      ...adjust,
-      on_hand_qty: Number(newQty)
-    })
-    
-    // Create an explicit audit log for this manual adjustment if possible,
-    // though backend /products PUT already creates a 'Product' audit log.
-    // We can simulate an audit log explicitly if backend allows POST /audit
     try {
-      await api.post('/audit', {
-        module: 'Stock',
-        action: 'Manual Adjustment',
-        record_ref: adjust.reference,
-        detail: `Adjusted inventory from ${adjust.on_hand_qty} to ${newQty} (${diff > 0 ? '+'+diff : diff}). Reason: ${reason || 'Physical count'}`
+      await api.post(`/products/${adjust.id}/adjust`, {
+        new_qty: Number(newQty),
+        reason: reason.trim() || 'Physical count',
       })
-    } catch(e) {
-      // Ignore if POST /audit is not exposed
+      toast(`Adjusted ${adjust.name} stock to ${newQty}`, 'success')
+      setAdjust(null)
+      setNewQty('')
+      setReason('')
+      load()
+    } catch (e) {
+      toast(e.response?.data?.detail || e.message || 'Stock adjustment failed', 'danger')
     }
-
-    setAdjust(null)
-    setNewQty('')
-    setReason('')
-    load()
   }
 
   if (!products) return <Spinner />

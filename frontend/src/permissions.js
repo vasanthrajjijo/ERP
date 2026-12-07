@@ -31,6 +31,9 @@ const ROLE_PERMS = {
   'Normal User': new Set([
     'Sales:view','Purchase:view','Manufacturing:view','Product:view','Inventory:view',
   ]),
+  'Customer': new Set([
+    'Sales:view','Sales:create','Product:view',
+  ]),
 }
 
 export function can(role, module, action) {
@@ -43,4 +46,8 @@ export function can(role, module, action) {
 
 export function isAdmin(role) {
   return role === 'System Administrator' || role === 'Admin'
+}
+
+export function isCustomer(role) {
+  return role === 'Customer'
 }

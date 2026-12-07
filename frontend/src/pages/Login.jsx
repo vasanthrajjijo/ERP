@@ -82,7 +82,8 @@ const DEMO_ACCOUNTS = [
   { role: 'Purchase Administrator', login: 'purchaseuser', pwd: 'Buyer@123', badge: 'bg-rose-900/60' },
   { role: 'Manufacturing Admin',  login: 'mfguser01',    pwd: 'Mfg@1234',   badge: 'bg-rose-900/60' },
   { role: 'Business Owner',       login: 'owner01',      pwd: 'Owner@123',  badge: 'bg-rose-900/60' },
-  { role: 'Normal User',          login: 'normaluser',   pwd: 'User@1234',  badge: 'bg-rose-900/30' },
+  { role: 'Staff (Read-Only)',    login: 'normaluser',   pwd: 'User@1234',  badge: 'bg-rose-900/30' },
+  { role: 'Customer Portal',      login: 'customer01',   pwd: 'Cust@1234',  badge: 'bg-rose-900/20' },
 ]
 
 export default function Login() {

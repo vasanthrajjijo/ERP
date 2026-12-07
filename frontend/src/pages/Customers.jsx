@@ -1,11 +1,13 @@
 import { useEffect, useState, useMemo } from 'react'
 import api from '../api'
+import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, Avatar, Drawer, Field, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
 
 const blankCustomer = { name: '', email: '', phone: '', address: '' }
 
 export default function Customers() {
+  const { toast, confirm } = useFeedback()
   const [rows, setRows] = useState(null)
   const [sales, setSales] = useState(null)
   const [edit, setEdit] = useState(null)
@@ -20,10 +22,40 @@ export default function Customers() {
   useEffect(() => { load() }, [])
 
   const save = async () => {
-    if (edit.id) await api.put(`/customers/${edit.id}`, edit)
-    else await api.post('/customers', edit)
-    setEdit(null)
-    load()
+    try {
+      const payload = {
+        name: edit.name,
+        email: edit.email || '',
+        phone: edit.phone || '',
+        address: edit.address || '',
+      }
+      if (edit.id) await api.put(`/customers/${edit.id}`, payload)
+      else await api.post('/customers', payload)
+      toast(edit.id ? 'Customer updated' : 'Customer created', 'success')
+      setEdit(null)
+      load()
+    } catch (e) {
+      toast(e.response?.data?.detail || e.message || 'Failed to save customer', 'danger')
+    }
+  }
+
+  const removeCustomer = async () => {
+    if (!edit?.id) return
+    const ok = await confirm({
+      title: 'Delete Customer',
+      message: `Delete ${edit.name}? Customers with existing sales orders cannot be deleted.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!ok) return
+    try {
+      await api.delete(`/customers/${edit.id}`)
+      toast('Customer deleted', 'success')
+      setEdit(null)
+      load()
+    } catch (e) {
+      toast(e.response?.data?.detail || e.message || 'Delete failed', 'danger')
+    }
   }
 
   // Calculate metrics per customer
@@ -133,9 +165,16 @@ export default function Customers() {
               <textarea className="input min-h-[100px]" value={edit.address || ''} onChange={e => setEdit({ ...edit, address: e.target.value })} placeholder="Full address..." />
             </Field>
 
-            <div className="absolute bottom-0 left-0 right-0 p-4 bg-paper-0 border-t border-line flex justify-end gap-2">
-              <button className="btn-secondary" onClick={() => setEdit(null)}>Cancel</button>
-              <button className="btn-primary" onClick={save} disabled={!edit.name}>Save Customer</button>
+            <div className="absolute bottom-0 left-0 right-0 p-4 bg-paper-0 border-t border-line flex justify-between gap-2">
+              <div>
+                {edit.id && (
+                  <button className="btn-secondary text-danger hover:bg-danger-bg" onClick={removeCustomer}>Delete</button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button className="btn-secondary" onClick={() => setEdit(null)}>Cancel</button>
+                <button className="btn-primary" onClick={save} disabled={!edit.name}>Save Customer</button>
+              </div>
             </div>
           </div>
         )}

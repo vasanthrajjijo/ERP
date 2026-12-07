@@ -12,14 +12,31 @@ from app.models.manufacturing import ManufacturingOrder, MoComponent
 from app.models.enums import SOStatus, MOStatus
 
 
+def lock_product(db: Session, product_id: int) -> Product | None:
+    """Acquire a row-level lock on a Product row when running on PostgreSQL."""
+    try:
+        bind = db.get_bind()
+        if bind is not None and bind.dialect.name != "sqlite":
+            return (
+                db.query(Product)
+                .filter(Product.id == product_id)
+                .with_for_update()
+                .first()
+            )
+    except Exception:
+        pass
+    return db.get(Product, product_id)
+
+
 def record_move(db: Session, product: Product, qty_delta: float, source_type: str,
                 source_ref: str = "", note: str = "") -> StockLedger:
-    """Apply a stock movement atomically: update on_hand + append ledger row."""
-    product.on_hand_qty = round((product.on_hand_qty or 0) + qty_delta, 4)
+    """Apply a stock movement atomically: lock row, update on_hand + append ledger row."""
+    locked = lock_product(db, product.id) or product
+    locked.on_hand_qty = round((locked.on_hand_qty or 0) + qty_delta, 4)
     entry = StockLedger(
-        product_id=product.id,
+        product_id=locked.id,
         qty_delta=qty_delta,
-        balance_after=product.on_hand_qty,
+        balance_after=locked.on_hand_qty,
         source_type=source_type,
         source_ref=source_ref,
         note=note,
@@ -38,7 +55,12 @@ def reserved_for(db: Session, product_id: int) -> float:
         .join(SalesOrder, SaleOrderLine.order_id == SalesOrder.id)
         .filter(
             SaleOrderLine.product_id == product_id,
-            SalesOrder.status.in_([SOStatus.confirmed.value, SOStatus.partially_delivered.value]),
+            SalesOrder.status.in_([
+                SOStatus.confirmed.value,
+                SOStatus.pending_procurement.value,
+                SOStatus.backorder.value,
+                SOStatus.out_of_stock.value,
+            ]),
         )
         .all()
     )

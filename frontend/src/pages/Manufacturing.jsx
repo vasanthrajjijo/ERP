@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
+import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, StatusChip, Chip, Spinner, Field, Avatar, StepTracker, ViewToggle, Drawer, Modal, EmptyState, ProgressBar, CircularProgress } from '../components/ui'
 import DataTable from '../components/DataTable'
 import ActivityTimeline from '../components/ActivityTimeline'
@@ -82,6 +83,7 @@ function KanbanMO({ rows, onOpen }) {
 }
 
 function CreateMO({ onClose, onDone }) {
+  const { toast } = useFeedback()
   const [products, setProducts] = useState([])
   const [boms, setBoms] = useState([])
   const [users, setUsers] = useState([])
@@ -97,11 +99,15 @@ function CreateMO({ onClose, onDone }) {
   }, [form.finished_product_id])
 
   const save = async () => {
-    await api.post('/manufacturing-orders', {
-      finished_product_id: +form.finished_product_id, bom_id: form.bom_id ? +form.bom_id : null,
-      quantity: +form.quantity, assignee_id: form.assignee_id ? +form.assignee_id : null,
-    })
-    onDone()
+    try {
+      await api.post('/manufacturing-orders', {
+        finished_product_id: +form.finished_product_id, bom_id: form.bom_id ? +form.bom_id : null,
+        quantity: +form.quantity, assignee_id: form.assignee_id ? +form.assignee_id : null,
+      })
+      onDone()
+    } catch (e) {
+      toast(e.response?.data?.detail || e.message || 'Failed to create MO', 'danger')
+    }
   }
 
   return (
@@ -149,10 +155,15 @@ function CreateMO({ onClose, onDone }) {
 
 function DetailMO({ order, onClose, reload }) {
   const navigate = useNavigate()
+  const { toast } = useFeedback()
   
   const act = async (path) => { 
-    await api.post(`/manufacturing-orders/${order.id}/${path}`)
-    await reload() 
+    try {
+      await api.post(`/manufacturing-orders/${order.id}/${path}`)
+      await reload() 
+    } catch (e) {
+      toast(e.response?.data?.detail || e.message || 'Action failed', 'danger')
+    }
   }
   
   const s = order.status
