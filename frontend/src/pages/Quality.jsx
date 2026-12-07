@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, Chip, EmptyState, Modal, Field, StatCard } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -22,6 +23,7 @@ const DEFECT_CATEGORIES = [
 
 export default function Quality() {
   const { toast, confirm } = useFeedback()
+  const { t } = useI18n()
   const [mfg, setMfg] = useState(null)
   const [inspections, setInspections] = useState(null)
   const [metrics, setMetrics] = useState(null)
@@ -137,15 +139,15 @@ export default function Quality() {
 
   return (
     <div className="animate-fade-in pb-10">
-      <PageHeader title="Quality Control" subtitle="Batch Inspections, Defect Tracking & Rework" />
+      <PageHeader title={t('qcTitle')} subtitle={t('qcSub')} />
 
       {metrics && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-          <StatCard label="Overall Pass Rate" value={`${metrics.pass_rate_pct}%`} icon="🎯"
+          <StatCard label={t('overallPassRate')} value={`${metrics.pass_rate_pct}%`} icon="🎯"
             tone={metrics.pass_rate_pct >= 90 ? 'success' : metrics.pass_rate_pct >= 75 ? 'warning' : 'danger'} />
-          <StatCard label="Passed Batches" value={metrics.passed} icon="✅" tone="success" />
-          <StatCard label="Failed Batches" value={metrics.failed} icon="⚠️" tone={metrics.failed > 0 ? 'danger' : 'neutral'} />
-          <StatCard label="Total Defects" value={metrics.total_defects} icon="🔍" tone={metrics.total_defects > 0 ? 'warning' : 'success'} />
+          <StatCard label={t('passedBatches')} value={metrics.passed} icon="✅" tone="success" />
+          <StatCard label={t('failedBatches')} value={metrics.failed} icon="⚠️" tone={metrics.failed > 0 ? 'danger' : 'neutral'} />
+          <StatCard label={t('totalDefects')} value={metrics.total_defects} icon="🔍" tone={metrics.total_defects > 0 ? 'warning' : 'success'} />
         </div>
       )}
 
@@ -154,8 +156,8 @@ export default function Quality() {
         <div className="lg:col-span-2 space-y-6">
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Completed Craft Batches (MOs)</span>
-              <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{completedMos.length} completed</span>
+              <span className="font-semibold text-ink-900">{t('completedBatches')}</span>
+              <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{completedMos.length}</span>
             </div>
             {completedMos.length > 0 ? (
               <DataTable rows={completedMos} columns={[
@@ -164,8 +166,8 @@ export default function Quality() {
                 { key: 'quantity', label: 'Produced Qty', right: true, mono: true, render: (r) => <span className="font-bold">{r.quantity}</span> },
                 { key: 'assignee', label: 'Lead', render: (r) => r.assignee || '—' },
                 { key: 'action', label: 'Action', right: true, render: (r) => (
-                  <button className="btn-primary py-1 px-3 text-xs" onClick={() => openCreate(r)}>
-                    + Inspect Batch
+                  <button className="btn-primary py-1 px-3 text-xs leading-snug" onClick={() => openCreate(r)}>
+                    {t('inspectBatch')}
                   </button>
                 )},
               ]} />
@@ -196,7 +198,7 @@ export default function Quality() {
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-line">
               <div className="flex items-center gap-2">
                 <span className="text-lg">📋</span>
-                <span className="font-semibold text-ink-900">Inspection Log</span>
+                <span className="font-semibold text-ink-900">{t('inspectionLog')}</span>
               </div>
               <span className="text-xs text-ink-400">{inspections.length} records</span>
             </div>
@@ -210,7 +212,7 @@ export default function Quality() {
                       <span className="font-mono text-xs font-semibold text-burgundy-800">
                         {i.reference} · {i.mo_reference}
                       </span>
-                      <Chip tone={STATUS_TONES[i.status] || 'neutral'}>{i.status}</Chip>
+                      <Chip tone={STATUS_TONES[i.status] || 'neutral'}>{t(i.status)}</Chip>
                     </div>
                     <div className="text-sm font-medium text-ink-900">{i.product}</div>
                     <div className="text-xs text-ink-500 mt-1">
@@ -233,16 +235,16 @@ export default function Quality() {
                       <div className="flex flex-wrap gap-2">
                         {i.status === 'Passed' && i.batch_code && (
                           <button
-                            className="text-xs font-semibold text-emerald-700 hover:underline"
+                            className="text-xs font-semibold text-emerald-700 hover:underline leading-snug"
                             onClick={() => setPassportModal(i)}
                           >
-                            🪪 View QR Craft Passport
+                            {t('viewQrPassport')}
                           </button>
                         )}
                         {i.status === 'Failed' && !i.rework_mo_ref && (
-                          <button className="text-xs font-semibold text-warning hover:underline" disabled={busy}
+                          <button className="text-xs font-semibold text-warning hover:underline leading-snug" disabled={busy}
                             onClick={() => createRework(i)}>
-                            ↻ Create Rework MO
+                            {t('createReworkMo')}
                           </button>
                         )}
                         {i.rework_mo_ref && (
@@ -342,7 +344,7 @@ export default function Quality() {
               <div>
                 <div className="font-semibold text-ink-900">{passportModal.product}</div>
                 <div className="text-xs text-ink-500 mt-0.5">
-                  {passportModal.village_cluster || 'Kottravai Artisan Cluster'} · {passportModal.reference}
+                  {passportModal.village_cluster || 'SVANA Rural Artisan Cluster'} · {passportModal.reference}
                 </div>
               </div>
               <div className="w-full p-2 rounded-lg bg-paper-50 border border-line text-[11px] font-mono text-ink-600 break-all">

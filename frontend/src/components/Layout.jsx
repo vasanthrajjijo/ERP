@@ -76,13 +76,13 @@ export default function Layout({ children }) {
     }
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', refresh)
-    window.addEventListener('kottravai:offline-change', refresh)
-    window.addEventListener('kottravai:queue-change', refresh)
+    window.addEventListener('svana:offline-change', refresh)
+    window.addEventListener('svana:queue-change', refresh)
     return () => {
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', refresh)
-      window.removeEventListener('kottravai:offline-change', refresh)
-      window.removeEventListener('kottravai:queue-change', refresh)
+      window.removeEventListener('svana:offline-change', refresh)
+      window.removeEventListener('svana:queue-change', refresh)
     }
   }, [toast])
 
@@ -208,8 +208,11 @@ export default function Layout({ children }) {
         ))}
       </nav>
 
-      {/* User card */}
+      {/* User card & Team attribution */}
       <div className="border-t border-burgundy-700/60 pt-3 mt-3 space-y-2">
+        <div className="px-2 py-1 text-[10px] leading-snug text-rose-300/60 border-b border-burgundy-700/40 pb-2">
+          {t('builtBy')}
+        </div>
         {/* Theme toggle */}
         <button
           onClick={() => setDark(d => !d)}
@@ -285,7 +288,7 @@ export default function Layout({ children }) {
           </button>
 
           {/* Mobile brand */}
-          <div className="md:hidden font-display text-lg text-burgundy-800">{t('brand')} · erp</div>
+          <div className="md:hidden font-display text-lg text-burgundy-800">{t('brand')}</div>
 
           {/* Global Search */}
           <div className="hidden md:flex flex-1">
@@ -312,10 +315,10 @@ export default function Layout({ children }) {
                   />
                   <span>
                     {offline
-                      ? `Offline Mode · ${pendingCount} Pending Logs`
+                      ? `${t('offlineMode')} · ${pendingCount} ${t('pendingLogs')}`
                       : pendingCount > 0
-                        ? `Online · ${pendingCount} Pending`
-                        : 'Online · Synced'}
+                        ? `${t('onlineLabel')} · ${pendingCount} ${t('pendingLogs')}`
+                        : t('onlineSynced')}
                   </span>
                 </div>
                 {pendingCount > 0 && !offline && (
@@ -323,22 +326,22 @@ export default function Layout({ children }) {
                     type="button"
                     onClick={handleSyncNow}
                     disabled={syncing}
-                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-burgundy-800 text-white hover:bg-burgundy-700 transition"
+                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-burgundy-800 text-white hover:bg-burgundy-700 transition leading-snug"
                   >
-                    {syncing ? 'Syncing…' : 'Sync Now'}
+                    {syncing ? 'Syncing…' : t('syncNow')}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handleToggleOffline}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition leading-snug ${
                     simOffline
                       ? 'bg-amber-600 text-white border-amber-600'
                       : 'bg-paper-50 text-ink-600 border-line hover:border-amber-400'
                   }`}
                   title="Simulate low-connectivity rural cluster mode"
                 >
-                  {simOffline ? '📡 Offline Sim ON' : '📡 Field Offline Sim'}
+                  {simOffline ? t('offlineSimOn') : t('fieldOfflineSim')}
                 </button>
               </div>
             )}

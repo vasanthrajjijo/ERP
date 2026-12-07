@@ -1,17 +1,19 @@
-const QUEUE_KEY = 'kottravai_offline_queue_v1'
-const SIM_KEY = 'kottravai_sim_offline'
+const QUEUE_KEY = 'svana_offline_queue_v1'
+const LEGACY_QUEUE_KEY = 'kottravai_offline_queue_v1'
+const SIM_KEY = 'svana_sim_offline'
+const LEGACY_SIM_KEY = 'kottravai_sim_offline'
 
 function emit(name, detail = {}) {
   window.dispatchEvent(new CustomEvent(name, { detail }))
 }
 
 export function isSimulatedOffline() {
-  return localStorage.getItem(SIM_KEY) === '1'
+  return (localStorage.getItem(SIM_KEY) ?? localStorage.getItem(LEGACY_SIM_KEY)) === '1'
 }
 
 export function setSimulatedOffline(enabled) {
   localStorage.setItem(SIM_KEY, enabled ? '1' : '0')
-  emit('kottravai:offline-change', { simulated: !!enabled })
+  emit('svana:offline-change', { simulated: !!enabled })
 }
 
 export function isOfflineMode() {
@@ -20,7 +22,7 @@ export function isOfflineMode() {
 
 export function getQueue() {
   try {
-    const raw = localStorage.getItem(QUEUE_KEY)
+    const raw = localStorage.getItem(QUEUE_KEY) ?? localStorage.getItem(LEGACY_QUEUE_KEY)
     const parsed = raw ? JSON.parse(raw) : []
     return Array.isArray(parsed) ? parsed : []
   } catch {
@@ -30,7 +32,8 @@ export function getQueue() {
 
 function saveQueue(items) {
   localStorage.setItem(QUEUE_KEY, JSON.stringify(items))
-  emit('kottravai:queue-change', { count: items.length, items })
+  if (localStorage.getItem(LEGACY_QUEUE_KEY)) localStorage.removeItem(LEGACY_QUEUE_KEY)
+  emit('svana:queue-change', { count: items.length, items })
 }
 
 export function getPendingCount() {
@@ -91,7 +94,7 @@ export async function replayQueue(api) {
 
   saveQueue(remaining)
   if (synced > 0) {
-    emit('kottravai:queue-synced', { synced, remaining: remaining.length })
+    emit('svana:queue-synced', { synced, remaining: remaining.length })
   }
   return { synced, remaining: remaining.length, errors }
 }

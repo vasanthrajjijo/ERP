@@ -30,6 +30,7 @@ def test_health_checks_database(client):
     body = r.json()
     assert body["status"] == "ok"
     assert body["database"] == "ok"
+    assert "SVANA" in body["app"]
 
 
 def test_auth_signup_pending_jwt_revocation_and_photo_validation(client):
@@ -464,6 +465,7 @@ def test_craft_passport_public_no_pii_and_ai_copilot_actions(client):
     passport = client.get("/api/public/passport/BATCH-PASS-01")
     assert passport.status_code == 200
     pdata = passport.json()
+    assert pdata["passport_title"] == "SVANA Verified Craft Passport"
     assert pdata["product_name"] == "Woven Bamboo Basket"
     assert pdata["quality_score"] == 100.0
     assert pdata["fair_wage_certified"] is True

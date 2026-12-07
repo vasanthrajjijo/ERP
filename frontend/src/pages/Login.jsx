@@ -112,14 +112,16 @@ export default function Login() {
 
         {/* Brand */}
         <div className="relative z-10">
-          <div className="font-display text-5xl text-white leading-none tracking-tight">kottravai</div>
-          <div className="text-rose-300 text-xs tracking-[0.3em] uppercase mt-2 font-medium">rural artisan cluster erp</div>
+          <div className="font-display text-5xl text-white leading-none tracking-tight">SVANA ERP</div>
+          <div className="text-rose-300 text-xs tracking-[0.22em] uppercase mt-2 font-medium">
+            Rural Artisan Cluster ERP · Village Craft &amp; Kottravai Ecosystem
+          </div>
         </div>
 
         {/* Hero copy */}
         <div className="relative z-10">
           <div className="inline-block px-3 py-1 rounded-full bg-white/10 text-rose-300 text-[10px] tracking-[0.2em] uppercase font-semibold mb-5">
-            AI-Powered Village Cluster ERP
+            AI-Powered ERP for Village-Level Artisan Clusters
           </div>
           <h1 className="font-display text-6xl text-white leading-[1.05]">
             From<br />Village Craft<br />to Market.
@@ -138,8 +140,8 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="relative z-10 text-rose-400/40 text-[11px]">
-          Kottravai Artisan Cluster Platform · AI & E-Commerce · 2026
+        <div className="relative z-10 text-rose-300/60 text-[11px]">
+          Developed by Srisaanth, VasanthRaj, Nitin &amp; Anas · 2026
         </div>
       </div>
 
@@ -148,8 +150,8 @@ export default function Login() {
         <div className="w-full max-w-sm">
           {/* Mobile brand */}
           <div className="md:hidden mb-8">
-            <div className="font-display text-3xl text-burgundy-800">kottravai</div>
-            <div className="text-ink-400 text-xs tracking-widest uppercase">rural artisan cluster erp</div>
+            <div className="font-display text-3xl text-burgundy-800">SVANA ERP</div>
+            <div className="text-ink-400 text-xs tracking-widest uppercase">Rural Artisan Cluster ERP</div>
           </div>
 
           <h2 className="font-display text-3xl text-ink-900 mb-1">Welcome back</h2>
@@ -176,7 +178,7 @@ export default function Login() {
           </form>
 
           <p className="text-center text-sm text-ink-400 mt-5">
-            New to Kottravai ERP?{' '}
+            New to SVANA ERP?{' '}
             <Link to="/signup" className="text-burgundy-800 font-medium hover:underline">Create an account</Link>
           </p>
 

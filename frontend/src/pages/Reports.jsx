@@ -185,7 +185,7 @@ export default function Reports() {
                     const url = URL.createObjectURL(res.data)
                     const a = document.createElement('a')
                     a.href = url
-                    a.download = `kottravai-${r.key}-report.pdf`
+                    a.download = `svana-${r.key}-report.pdf`
                     document.body.appendChild(a); a.click()
                     document.body.removeChild(a); URL.revokeObjectURL(url)
                   } catch (e) {

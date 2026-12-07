@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, StatusChip, Chip, Spinner, Field, Avatar, StepTracker, ViewToggle, Drawer, Modal, EmptyState, ProgressBar, CircularProgress } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -15,7 +16,7 @@ const MO_COLS = [
   { key: 'Cancelled',   icon: '❌', color: 'text-danger' }
 ]
 
-function KanbanMO({ rows, onOpen }) {
+function KanbanMO({ rows, onOpen, t }) {
   if (!rows?.length) return <EmptyState title="No manufacturing orders yet" type="manufacturing" />
 
   return (
@@ -25,8 +26,8 @@ function KanbanMO({ rows, onOpen }) {
         return (
           <div key={col} className="kanban-col">
             <div className="flex items-center justify-between mb-3 border-b border-line/40 pb-2">
-              <span className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${color}`}>
-                <span className="text-base">{icon}</span> {col}
+              <span className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 leading-snug ${color}`}>
+                <span className="text-base">{icon}</span> {t(col)}
               </span>
               <span className="bg-paper-0 text-ink-500 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-line">{cards.length}</span>
             </div>
@@ -393,6 +394,7 @@ function DetailMO({ order, artisans, onClose, reload }) {
 }
 
 export default function Manufacturing() {
+  const { t } = useI18n()
   const [rows, setRows] = useState(null)
   const [artisans, setArtisans] = useState([])
   const [open, setOpen] = useState(null)
@@ -422,11 +424,11 @@ export default function Manufacturing() {
 
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Manufacturing Orders" subtitle="Production Board"
+      <PageHeader title={t('mfgTitle')} subtitle={t('mfgSub')}
         actions={<>
           <ViewToggle view={view} setView={setView} />
-          <button className="btn-primary" onClick={() => setCreating(true)}>
-            <span className="text-lg leading-none">+</span> New Order
+          <button className="btn-primary leading-snug" onClick={() => setCreating(true)}>
+            <span className="text-lg leading-none">+</span> {t('newOrder')}
           </button>
         </>} />
 
@@ -443,7 +445,7 @@ export default function Manufacturing() {
             ]} rows={enrichedRows} />
         </div>
       ) : (
-        <KanbanMO rows={enrichedRows} onOpen={(r) => api.get(`/manufacturing-orders/${r.id}`).then((x) => setOpen(x.data))} />
+        <KanbanMO rows={enrichedRows} t={t} onOpen={(r) => api.get(`/manufacturing-orders/${r.id}`).then((x) => setOpen(x.data))} />
       )}
 
       {creating && <CreateMO onClose={() => setCreating(false)} onDone={() => { setCreating(false); load() }} />}

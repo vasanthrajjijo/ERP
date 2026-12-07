@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, Chip, Drawer, Field, Avatar, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -8,6 +9,7 @@ import { getProductImage } from '../data/productImages'
 
 export default function Warehouse() {
   const { toast } = useFeedback()
+  const { t } = useI18n()
   const [products, setProducts] = useState(null)
   const [adjust, setAdjust] = useState(null) // Product being adjusted
   const [newQty, setNewQty] = useState('')
@@ -37,7 +39,7 @@ export default function Warehouse() {
 
   return (
     <div className="animate-fade-in pb-10">
-      <PageHeader title="Warehouse & Inventory" subtitle="Stock Control & Adjustments" />
+      <PageHeader title={t('whTitle')} subtitle={t('whSub')} />
 
       <div className="grid lg:grid-cols-3 gap-6">
         
@@ -45,7 +47,7 @@ export default function Warehouse() {
         <div className="lg:col-span-2 space-y-6">
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Current Stock Levels</span>
+              <span className="font-semibold text-ink-900">{t('currentStockLevels')}</span>
               <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{products.length} products</span>
             </div>
             {products.length > 0 ? (
@@ -66,7 +68,7 @@ export default function Warehouse() {
                   <span className={r.free_to_use_qty < 0 ? 'text-danger' : 'text-success'}>{r.free_to_use_qty}</span>
                 )},
                 { key: 'action', label: '', right: true, render: r => (
-                  <button className="btn-secondary py-1 px-2 text-xs" onClick={() => { setAdjust(r); setNewQty(r.on_hand_qty) }}>Adjust</button>
+                  <button className="btn-secondary py-1 px-2 text-xs leading-snug" onClick={() => { setAdjust(r); setNewQty(r.on_hand_qty) }}>{t('adjustBtn')}</button>
                 )}
               ]} />
             ) : <EmptyState title="No products in warehouse" type="product" />}
@@ -78,7 +80,7 @@ export default function Warehouse() {
           <div className="card p-4 bg-paper-50 h-[600px] flex flex-col">
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-line">
               <span className="text-lg">📋</span>
-              <span className="font-semibold text-ink-900">Recent Stock Movements</span>
+              <span className="font-semibold text-ink-900">{t('recentStockMoves')}</span>
             </div>
             <div className="flex-1 overflow-y-auto no-scrollbar">
               <ActivityTimeline module="Stock" compact={false} />

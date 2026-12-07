@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api, { money } from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Chip, Spinner, Avatar, ProgressBar } from '../components/ui'
 
@@ -31,7 +32,7 @@ function InsightCard({ title, icon, children, glow = false, action = null }) {
 
 function AIChat() {
   const [msgs, setMsgs] = useState([
-    { role: 'ai', text: 'Vanakkam! I am Kottravai AI. Ask me about raw material runout, artisan attendance, pending wages, QC defects, or production ETAs.' }
+    { role: 'ai', text: 'Vanakkam! I am SVANA AI Co-Pilot. Ask me about raw material runout, artisan attendance, pending wages, QC defects, or production ETAs.' }
   ])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -61,11 +62,11 @@ function AIChat() {
     <div className="card flex flex-col h-[640px] border border-burgundy-800/20 shadow-xl shadow-burgundy-900/5 bg-gradient-to-b from-white to-rose-50/30">
       <div className="p-4 bg-burgundy-800 text-white rounded-t-2xl flex items-center gap-3">
         <div className="relative">
-          <Avatar name="Kottravai AI" size="sm" />
+          <Avatar name="SVANA AI" size="sm" />
           <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-success rounded-full border-2 border-burgundy-800" />
         </div>
         <div>
-          <div className="font-semibold text-sm">Kottravai AI Co-Pilot</div>
+          <div className="font-semibold text-sm">SVANA AI Co-Pilot</div>
           <div className="text-[10px] text-rose-200 uppercase tracking-widest">Live ERP Data Connected</div>
         </div>
       </div>
@@ -114,6 +115,7 @@ function AIChat() {
 export default function AI() {
   const { toast } = useFeedback()
   const { can } = useAuth()
+  const { t } = useI18n()
   const nav = useNavigate()
   const canPurchase = can('Purchase', 'create')
   const canMfgEdit = can('Manufacturing', 'edit')
@@ -184,10 +186,10 @@ export default function AI() {
 
   return (
     <div className="animate-fade-in pb-10">
-      <PageHeader title="Kottravai AI" subtitle="Predictive Cluster Intelligence & Co-Pilot"
+      <PageHeader title={t('aiPageTitle')} subtitle={t('aiPageSub')}
         actions={
-          <button className="btn-primary shadow-lg shadow-burgundy-900/20 flex items-center gap-2" onClick={regen} disabled={busy}>
-            {busy ? '🧠 Analyzing...' : '⚡ Regenerate Insights'}
+          <button className="btn-primary shadow-lg shadow-burgundy-900/20 flex items-center gap-2 leading-snug" onClick={regen} disabled={busy}>
+            {busy ? '🧠 Analyzing...' : t('regenInsights')}
           </button>
         } />
 
@@ -196,7 +198,7 @@ export default function AI() {
         <div className="lg:col-span-2 space-y-6">
 
           <InsightCard
-            title="EWMA Raw Material & Craft Forecasting"
+            title={t('ewmaTitle')}
             icon="🔮"
             glow
             action={canPurchase && hasAtRisk && (
@@ -205,9 +207,9 @@ export default function AI() {
                   type="button"
                   onClick={draftRestockPo}
                   disabled={draftingPo}
-                  className="btn-primary py-1.5 px-3 text-xs"
+                  className="btn-primary py-1.5 px-3 text-xs leading-snug"
                 >
-                  {draftingPo ? 'Drafting PO…' : '⚡ Draft Consolidated Restock PO'}
+                  {draftingPo ? 'Drafting PO…' : t('draftRestockPo')}
                 </button>
                 <button type="button" onClick={() => nav('/purchase')} className="text-xs text-burgundy-800 hover:underline">
                   POs →
@@ -255,7 +257,7 @@ export default function AI() {
 
           {/* Artisan Cluster Capacity & Skill Mentoring */}
           {artisanAi && (
-            <InsightCard title="Cluster Capacity & Artisan Coaching" icon="🧶">
+            <InsightCard title={t('clusterCapTitle')} icon="🧶">
               <div className="grid sm:grid-cols-2 gap-4 mb-4">
                 {artisanAi.cluster_utilization.map((c) => (
                   <div key={c.cluster} className="p-3.5 rounded-xl bg-paper-50 border border-line space-y-2">
@@ -306,9 +308,9 @@ export default function AI() {
                           type="button"
                           disabled={rebalancingMo === rec.mo_id}
                           onClick={() => applyRebalance(rec)}
-                          className="btn-primary py-1.5 px-3 text-xs shrink-0"
+                          className="btn-primary py-1.5 px-3 text-xs shrink-0 leading-snug"
                         >
-                          {rebalancingMo === rec.mo_id ? 'Reassigning…' : '↻ Reassign to Optimal Cluster'}
+                          {rebalancingMo === rec.mo_id ? 'Reassigning…' : t('reassignCluster')}
                         </button>
                       )}
                     </div>
@@ -319,7 +321,7 @@ export default function AI() {
           )}
 
           <div className="grid sm:grid-cols-2 gap-6">
-            <InsightCard title="Supplier Intelligence" icon="🤝">
+            <InsightCard title={t('supplierIntelTitle')} icon="🤝">
               <div className="space-y-4">
                 {vendors.map((v, i) => (
                   <div key={v.vendor_id} className="flex items-center justify-between p-3 rounded-xl border border-line bg-paper-50 hover:border-rose-200 transition-colors">
@@ -343,7 +345,7 @@ export default function AI() {
               </div>
             </InsightCard>
 
-            <InsightCard title="Production Risk & MO ETAs" icon="⚙️">
+            <InsightCard title={t('prodRiskTitle')} icon="⚙️">
               <div className="space-y-4">
                 {mfg?.risks?.length ? mfg.risks.map((r, i) => (
                   <div key={i} className="flex items-start gap-3 p-3 rounded-xl border border-line bg-paper-50">

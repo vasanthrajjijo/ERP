@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import api, { money } from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, Chip, StatCard, Modal, Field, Avatar, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -44,6 +45,7 @@ const BLANK_ARTISAN = {
 
 export default function Artisans() {
   const { can } = useAuth()
+  const { t } = useI18n()
   const { toast } = useFeedback()
   const canEdit = can('Artisans', 'create') || can('Manufacturing', 'create')
   const canPay = can('Artisans', 'approve') || can('Manufacturing', 'approve')
@@ -114,11 +116,11 @@ export default function Artisans() {
       refreshQueueSnapshot(attDate)
       loadAll()
     }
-    window.addEventListener('kottravai:queue-change', onQueueChange)
-    window.addEventListener('kottravai:queue-synced', onSynced)
+    window.addEventListener('svana:queue-change', onQueueChange)
+    window.addEventListener('svana:queue-synced', onSynced)
     return () => {
-      window.removeEventListener('kottravai:queue-change', onQueueChange)
-      window.removeEventListener('kottravai:queue-synced', onSynced)
+      window.removeEventListener('svana:queue-change', onQueueChange)
+      window.removeEventListener('svana:queue-synced', onSynced)
     }
   }, [])
 
@@ -399,7 +401,7 @@ export default function Artisans() {
   }
 
   const whatsappSummary = (p) => (
-    `🌿 *Kottravai Artisan Wage Slip*\n` +
+    `🌿 *SVANA Rural ERP — Artisan Wage Slip*\n` +
     `Ref: ${p.reference}\n` +
     `Artisan: ${p.artisan} (${p.artisan_code})\n` +
     `Cluster: ${p.village_cluster}\n` +
@@ -407,17 +409,18 @@ export default function Artisans() {
     `Days Worked: ${p.days_worked} (Base: ₹${p.base_wage})\n` +
     `Units Completed: ${p.units_produced} (Piece: ₹${p.piece_earnings})\n` +
     `Defect Deduction (${p.defective_units} pcs): -₹${p.defect_deduction}\n` +
-    `*Net Payable: ₹${p.net_payable}* (${p.status}${p.status === 'Paid' ? ` via ${p.payment_method}` : ''})`
+    `*Net Payable: ₹${p.net_payable}* (${p.status}${p.status === 'Paid' ? ` via ${p.payment_method}` : ''})\n` +
+    `— SVANA Rural ERP`
   )
 
   return (
     <div className="animate-fade-in pb-10">
       <PageHeader
-        title="Artisans & Cluster Payroll"
-        subtitle="Village Workforce, Attendance & Piece-Rate Wages"
+        title={t('artisansTitle')}
+        subtitle={t('artisansSub')}
         actions={canEdit && (
           <div className="flex gap-2 flex-wrap">
-            <button className="btn-secondary" onClick={() => {
+            <button className="btn-secondary leading-snug" onClick={() => {
               setLogForm({
                 artisan_id: artisans[0]?.id || '',
                 mo_id: mos[0]?.id || '',
@@ -430,10 +433,10 @@ export default function Artisans() {
               })
               setLogModal(true)
             }}>
-              + Log Craft Output
+              {t('logCraftOutput')}
             </button>
-            <button className="btn-primary" onClick={() => setArtModal({ ...BLANK_ARTISAN })}>
-              + Add Artisan
+            <button className="btn-primary leading-snug" onClick={() => setArtModal({ ...BLANK_ARTISAN })}>
+              {t('addArtisan')}
             </button>
           </div>
         )}
@@ -441,10 +444,10 @@ export default function Artisans() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Active Artisans" value={kpis.total} icon="🧶" tone="brand" />
-        <StatCard label="Checked-In Today" value={kpis.presentToday} icon="✅" tone="success" />
-        <StatCard label="Logged Craft Units" value={kpis.totalUnits} icon="🏺" tone="info" />
-        <StatCard label="Pending Wages" value={money(kpis.pendingWages)} icon="💰" tone={kpis.pendingWages > 0 ? 'warning' : 'success'} />
+        <StatCard label={t('activeArtisans')} value={kpis.total} icon="🧶" tone="brand" />
+        <StatCard label={t('checkedInToday')} value={kpis.presentToday} icon="✅" tone="success" />
+        <StatCard label={t('loggedCraftUnits')} value={kpis.totalUnits} icon="🏺" tone="info" />
+        <StatCard label={t('pendingWages')} value={money(kpis.pendingWages)} icon="💰" tone={kpis.pendingWages > 0 ? 'warning' : 'success'} />
       </div>
 
       {/* Smart Field Note Quick-Entry Bar */}
@@ -453,7 +456,7 @@ export default function Artisans() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2">
               <span className="text-base">🎙️</span>
-              <span className="text-xs font-bold uppercase tracking-wider text-burgundy-800">Smart Field Note</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-burgundy-800">{t('smartFieldNote')}</span>
               <span className="text-[11px] text-ink-400 hidden sm:inline">
                 Natural English / Tanglish shorthand → instant preview
               </span>
@@ -479,19 +482,19 @@ export default function Artisans() {
               className="input flex-1 bg-white text-sm"
               value={fieldNote}
               onChange={(e) => setFieldNote(e.target.value)}
-              placeholder='e.g. "Meena Devi completed 12 woven baskets today, 1 defect" or "Mark all Kanchipuram weavers present today"'
+              placeholder={t('smartNotePlaceholder')}
             />
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={startVoiceDictation}
-                className="btn-secondary text-xs px-3"
+                className="btn-secondary text-xs px-3 leading-snug"
                 title="Voice dictation"
               >
-                🎤 Dictate
+                {t('dictate')}
               </button>
-              <button type="submit" className="btn-primary text-xs px-4" disabled={!fieldNote.trim() || parsingNote}>
-                {parsingNote ? 'Parsing…' : '✨ Parse Note'}
+              <button type="submit" className="btn-primary text-xs px-4 leading-snug" disabled={!fieldNote.trim() || parsingNote}>
+                {parsingNote ? 'Parsing…' : t('parseNote')}
               </button>
             </div>
           </form>
@@ -526,9 +529,9 @@ export default function Artisans() {
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b border-line/60 pb-px overflow-x-auto no-scrollbar">
         {[
-          ['directory', '1. Artisan Directory & Clusters'],
-          ['attendance', '2. Daily Attendance Sheet'],
-          ['payroll', '3. Work Logs & Wage Payouts'],
+          ['directory', t('tabDirectory')],
+          ['attendance', t('tabAttendance')],
+          ['payroll', t('tabPayroll')],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -595,13 +598,13 @@ export default function Artisans() {
         <div className="card overflow-hidden">
           <div className="px-4 py-3 bg-paper-50 border-b border-line flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="font-semibold text-ink-900">Cluster Roll Call</span>
+              <span className="font-semibold text-ink-900">{t('clusterRollCall')}</span>
               <input type="date" className="input py-1.5 text-sm w-auto bg-white" value={attDate}
                 onChange={(e) => setAttDate(e.target.value)} />
             </div>
             {canEdit && (
-              <button className="btn-primary" onClick={saveBulkAttendance} disabled={busy}>
-                {busy ? 'Saving…' : '💾 Save Cluster Attendance'}
+              <button className="btn-primary leading-snug" onClick={saveBulkAttendance} disabled={busy}>
+                {busy ? 'Saving…' : t('saveAttendance')}
               </button>
             )}
           </div>
@@ -634,11 +637,11 @@ export default function Artisans() {
                           : 'bg-white text-ink-500 border-line hover:bg-paper-50'
                       }`}
                     >
-                      {st}
+                      {t(st)}
                     </button>
                   ))}
                   {r.queuedOffline ? (
-                    <Chip tone="warning" className="ml-1">Queued Offline</Chip>
+                    <Chip tone="warning" className="ml-1">{t('queuedOffline')}</Chip>
                   ) : (
                     <Chip tone={ATT_TONE[r.status] || 'neutral'} className="hidden md:inline-flex ml-1">
                       {r.recorded ? 'Saved' : 'Unsaved'}
@@ -662,7 +665,7 @@ export default function Artisans() {
               </div>
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                  Cluster Fair-Wage & Social Impact Ledger
+                  {t('fairWageBanner')}
                 </div>
                 <div className="text-xs text-ink-600 mt-0.5">
                   Daily Floor Benchmark: <span className="font-mono font-semibold">{money(fairWageStats.wageFloor)}/day</span>
@@ -671,11 +674,11 @@ export default function Artisans() {
             </div>
             <div className="flex flex-wrap items-center gap-5 text-sm">
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Disbursed This Cycle</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-400 font-bold">{t('disbursedCycle')}</div>
                 <div className="font-display text-xl text-emerald-800">{money(fairWageStats.paidTotal)}</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Avg Daily Earnings</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-400 font-bold">{t('avgDailyEarnings')}</div>
                 <div className="font-display text-xl text-burgundy-800 flex items-center gap-1.5">
                   {money(fairWageStats.avgDaily)}
                   {fairWageStats.avgDaily >= fairWageStats.wageFloor && (
@@ -684,7 +687,7 @@ export default function Artisans() {
                 </div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-ink-400 font-bold">Zero-Defect Bonus</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-400 font-bold">{t('zeroDefectBonus')}</div>
                 <div className="font-display text-xl text-ink-900">{fairWageStats.zeroDefectEligible} artisan(s)</div>
               </div>
             </div>
@@ -703,8 +706,8 @@ export default function Artisans() {
               </Field>
             </div>
             {canPay && (
-              <button className="btn-primary" onClick={calculatePayroll} disabled={busy}>
-                {busy ? 'Calculating…' : '⚡ Calculate Period Payroll'}
+              <button className="btn-primary leading-snug" onClick={calculatePayroll} disabled={busy}>
+                {busy ? 'Calculating…' : t('calcPayroll')}
               </button>
             )}
           </div>
@@ -712,7 +715,7 @@ export default function Artisans() {
           {/* Payouts Table */}
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Artisan Wage Payouts</span>
+              <span className="font-semibold text-ink-900">{t('artisanWagePayouts')}</span>
               <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{payouts.length} slips</span>
             </div>
             {payouts.length > 0 ? (
@@ -747,7 +750,7 @@ export default function Artisans() {
           {/* Work Logs Table */}
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Recent Piece-Rate Work Logs</span>
+              <span className="font-semibold text-ink-900">{t('recentWorkLogs')}</span>
               <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{displayWorkLogs.length} entries</span>
             </div>
             {displayWorkLogs.length > 0 ? (
@@ -759,7 +762,7 @@ export default function Artisans() {
                     key: 'artisan', label: 'Artisan', render: (r) => (
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-ink-900">{r.artisan}</span>
-                        {r.queuedOffline && <Chip tone="warning" className="text-[10px]">Queued Offline</Chip>}
+                        {r.queuedOffline && <Chip tone="warning" className="text-[10px]">{t('queuedOffline')}</Chip>}
                       </div>
                     ),
                   },
@@ -912,7 +915,7 @@ export default function Artisans() {
 
       {/* Digital Wage Slip + WhatsApp Summary */}
       {slipModal && (
-        <Modal title={`Digital Wage Slip · ${slipModal.reference}`} onClose={() => setSlipModal(null)} size="max-w-md">
+        <Modal title={`${t('digitalWageSlip')} · ${slipModal.reference}`} onClose={() => setSlipModal(null)} size="max-w-md">
           <div className="space-y-4">
             <pre className="p-4 bg-paper-50 border border-line rounded-xl text-xs whitespace-pre-wrap font-sans text-ink-800 leading-relaxed">
               {whatsappSummary(slipModal)}
@@ -932,7 +935,7 @@ export default function Artisans() {
 
       {/* UPI Scan & Pay QR Modal */}
       {upiModal && (() => {
-        const vpa = upiModal.upi_id || `${(upiModal.artisan || 'artisan').toLowerCase().replace(/[^a-z0-9]/g, '')}@kottravai.upi`
+        const vpa = upiModal.upi_id || `${(upiModal.artisan || 'artisan').toLowerCase().replace(/[^a-z0-9]/g, '')}@svana.upi`
         const upiUri = `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(upiModal.artisan || 'Artisan')}&am=${Number(upiModal.net_payable || 0).toFixed(2)}&cu=INR`
         return (
           <Modal title={`UPI Payout QR · ${upiModal.reference}`} onClose={() => setUpiModal(null)} size="max-w-sm">
@@ -947,7 +950,7 @@ export default function Artisans() {
                 <button className="btn-secondary flex-1 text-xs" onClick={() => setUpiModal(null)}>Close</button>
                 {canPay && upiModal.status !== 'Paid' && (
                   <button
-                    className="btn-primary flex-1 text-xs"
+                    className="btn-primary flex-1 text-xs leading-snug"
                     disabled={busy}
                     onClick={async () => {
                       setBusy(true)
@@ -963,7 +966,7 @@ export default function Artisans() {
                       }
                     }}
                   >
-                    ✓ Mark Paid (UPI)
+                    {t('markPaidUpi')}
                   </button>
                 )}
               </div>

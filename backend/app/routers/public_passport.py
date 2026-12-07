@@ -98,7 +98,7 @@ def get_craft_passport(batch_code: str, db: Session = Depends(get_db)):
     defects = max(0, int(qc.defects_found or 0))
     quality_score = round(max(0.0, 100.0 - (defects / inspected) * 100.0), 1)
 
-    primary_cluster = clusters[0] if clusters else "Kottravai Artisan Cluster"
+    primary_cluster = clusters[0] if clusters else "Rural Artisan Cluster"
     craft_tradition = (
         craft_traditions[0]
         if craft_traditions
@@ -108,6 +108,8 @@ def get_craft_passport(batch_code: str, db: Session = Depends(get_db)):
     stages = [wo.operation for wo in mo.work_orders] if mo else []
 
     return {
+        "passport_title": "SVANA Verified Craft Passport",
+        "platform": "SVANA ERP",
         "batch_code": qc.batch_code,
         "qc_reference": qc.reference,
         "mo_reference": mo.reference if mo else None,

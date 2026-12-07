@@ -33,13 +33,13 @@ export default function CraftPassport() {
         {/* Header Bar */}
         <div className="flex items-center justify-between">
           <div>
-            <div className="font-display text-2xl text-burgundy-800 leading-none">Kottravai</div>
+            <div className="font-display text-2xl text-burgundy-800 leading-none">SVANA ERP</div>
             <div className="text-[10px] tracking-[0.2em] uppercase text-ink-400 mt-1">
-              Rural Artisan Provenance · Craft Passport
+              {data?.passport_title || 'SVANA Verified Craft Passport'} · Rural Artisan Provenance
             </div>
           </div>
           <Link to="/login" className="text-xs font-semibold text-burgundy-800 hover:underline">
-            Cluster ERP →
+            SVANA ERP →
           </Link>
         </div>
 
@@ -180,7 +180,7 @@ export default function CraftPassport() {
                 </li>
                 <li>
                   <div className="font-semibold text-emerald-700">4. Fair-Wage Certified</div>
-                  <div className="text-xs text-ink-500">Tracked via Kottravai Cluster Payroll</div>
+                  <div className="text-xs text-ink-500">Tracked via SVANA ERP Fair-Wage Payroll</div>
                 </li>
               </ol>
             </div>

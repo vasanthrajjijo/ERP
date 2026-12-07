@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { Chip, Spinner, StatCard, CircularProgress, ProgressBar, EmptyState } from '../components/ui'
 import { money } from '../api'
@@ -103,7 +104,7 @@ function ModuleSection({ title, buckets, onAll, tones, navBase }) {
 }
 
 /* ─── Low Stock Alert Card ─── */
-function LowStockCard({ product, onClick }) {
+function LowStockCard({ product, remainingLabel, onClick }) {
   const pct = product.on_hand_qty > 0 ? Math.min(100, (product.free_to_use_qty / product.on_hand_qty) * 100) : 0
   return (
     <div className="flex items-center gap-3 p-3 rounded-xl bg-warning-bg border border-warning/20 cursor-pointer hover:border-warning/50 transition-colors" onClick={onClick}>
@@ -111,7 +112,7 @@ function LowStockCard({ product, onClick }) {
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium text-ink-900 truncate">{product.name}</div>
         <ProgressBar value={product.free_to_use_qty} max={Math.max(product.on_hand_qty, 1)} tone="warning" className="mt-1" />
-        <div className="text-[11px] text-warning font-semibold mt-0.5">{product.free_to_use_qty} remaining</div>
+        <div className="text-[11px] text-warning font-semibold mt-0.5">{product.free_to_use_qty} {remainingLabel}</div>
       </div>
     </div>
   )
@@ -127,6 +128,7 @@ export default function Dashboard() {
   const [draftingPo, setDraftingPo] = useState(false)
   const nav = useNavigate()
   const { can, user } = useAuth()
+  const { t, lang } = useI18n()
   const { toast } = useFeedback()
   const hasIntelligence = can('Reports', 'view') || can('Analytics', 'view')
   const canAnalytics    = can('Analytics', 'view')
@@ -164,10 +166,10 @@ export default function Dashboard() {
     <div className="animate-fade-in">
       {/* Page title */}
       <div className="mb-8">
-        <div className="eyebrow mb-1">Kottravai Cluster Overview</div>
-        <h1 className="page-title">{greeting()}</h1>
+        <div className="eyebrow mb-1">{t('dashEyebrow')}</div>
+        <h1 className="page-title leading-snug">{greeting()}</h1>
         <p className="text-ink-400 text-sm mt-1">
-          {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          {new Date().toLocaleDateString(lang === 'ta' ? 'ta-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       </div>
 
@@ -183,20 +185,20 @@ export default function Dashboard() {
           })}
         </svg>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
-          {canSales    && <HeroKpi label="Pending Deliveries"   value={k.pending_deliveries}     icon="🚚" path="/sales"         tone="white" />}
-          {canMfg      && <HeroKpi label="In Production"        value={k.in_production}          icon="⚙️" path="/manufacturing" tone="dim"   />}
-          {canSales    && <HeroKpi label="Sales Orders"         value={k.total_sales_orders}     icon="🛍️" path="/sales"         tone="dim"   />}
-          {canPurchase && <HeroKpi label="Purchase Orders"      value={k.total_purchase_orders}  icon="📦" path="/purchase"      tone="dim"   />}
+          {canSales    && <HeroKpi label={t('pendingDeliveries')} value={k.pending_deliveries}     icon="🚚" path="/sales"         tone="white" />}
+          {canMfg      && <HeroKpi label={t('inProduction')}      value={k.in_production}          icon="⚙️" path="/manufacturing" tone="dim"   />}
+          {canSales    && <HeroKpi label={t('salesOrders')}       value={k.total_sales_orders}     icon="🛍️" path="/sales"         tone="dim"   />}
+          {canPurchase && <HeroKpi label={t('purchaseOrders')}    value={k.total_purchase_orders}  icon="📦" path="/purchase"      tone="dim"   />}
         </div>
       </div>
 
       {/* ── Analytics Quick View ── */}
       {analytics && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          <StatCard label="Total Revenue"   value={money(analytics.sales.total_revenue)}       icon="💰" tone="success" onClick={() => nav('/analytics')} />
-          <StatCard label="Gross Margin"    value={money(analytics.gross_margin)}              icon="📈" tone={analytics.gross_margin >= 0 ? 'success' : 'danger'} onClick={() => nav('/analytics')} />
-          <StatCard label="Inventory Value" value={money(analytics.inventory.total_value)}     icon="🏭" tone="info"    onClick={() => nav('/analytics')} />
-          <StatCard label="Low Stock Items" value={analytics.inventory.low_stock_count}        icon="⚠️" tone={analytics.inventory.low_stock_count > 0 ? 'warning' : 'success'} onClick={() => nav('/products')} />
+          <StatCard label={t('totalRevenue')}   value={money(analytics.sales.total_revenue)}       icon="💰" tone="success" onClick={() => nav('/analytics')} />
+          <StatCard label={t('grossMargin')}    value={money(analytics.gross_margin)}              icon="📈" tone={analytics.gross_margin >= 0 ? 'success' : 'danger'} onClick={() => nav('/analytics')} />
+          <StatCard label={t('inventoryValue')} value={money(analytics.inventory.total_value)}     icon="🏭" tone="info"    onClick={() => nav('/analytics')} />
+          <StatCard label={t('lowStockItems')}  value={analytics.inventory.low_stock_count}        icon="⚠️" tone={analytics.inventory.low_stock_count > 0 ? 'warning' : 'success'} onClick={() => nav('/products')} />
         </div>
       )}
 
@@ -206,7 +208,7 @@ export default function Dashboard() {
           {/* Business Health */}
           {health && (
             <div className="card p-6">
-              <div className="eyebrow mb-4">Business Health</div>
+              <div className="eyebrow mb-4">{t('businessHealth')}</div>
               <div className="flex items-center gap-5 mb-5">
                 <CircularProgress
                   value={health.overall_score} max={100} size={88} strokeWidth={8} tone="brand"
@@ -219,7 +221,7 @@ export default function Dashboard() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="font-display text-2xl text-ink-900 leading-none">Grade {health.grade}</div>
-                  <div className="text-xs text-ink-400 mt-1">Overall score</div>
+                  <div className="text-xs text-ink-400 mt-1">{t('overallScore')}</div>
                   <div className={`chip mt-2 ${health.overall_score >= 70 ? 'status-success' : health.overall_score >= 50 ? 'status-warning' : 'status-danger'}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70"/>
                     {health.overall_score >= 70 ? 'Healthy' : health.overall_score >= 50 ? 'Moderate' : 'Needs attention'}
@@ -243,10 +245,10 @@ export default function Dashboard() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <span className="text-xl">🤖</span>
-                <div className="eyebrow">AI Insights</div>
+                <div className="eyebrow">{t('aiInsights')}</div>
               </div>
               <button className="text-xs text-burgundy-800 hover:underline font-medium" onClick={() => nav('/ai')}>
-                Open AI →
+                {t('openAi')}
               </button>
             </div>
             <div className="space-y-2 max-h-72 overflow-auto scrollbar-thin">
@@ -272,10 +274,10 @@ export default function Dashboard() {
       {/* ── Low Stock Alerts (role-based) ── */}
       {canProducts && lowStock.length > 0 && (
         <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
               <span className="text-lg">⚠️</span>
-              <div className="eyebrow">Low Stock Alerts</div>
+              <div className="eyebrow">{t('lowStockAlerts')}</div>
               {outOfStock > 0 && (
                 <span className="badge-danger">{outOfStock} out of stock</span>
               )}
@@ -284,7 +286,7 @@ export default function Dashboard() {
               {can('Purchase', 'create') && (
                 <button
                   type="button"
-                  className="btn-primary py-1 px-2.5 text-xs"
+                  className="btn-primary py-1 px-2.5 text-xs leading-snug"
                   disabled={draftingPo}
                   onClick={async () => {
                     setDraftingPo(true)
@@ -299,32 +301,32 @@ export default function Dashboard() {
                     }
                   }}
                 >
-                  {draftingPo ? 'Drafting…' : '⚡ Draft Consolidated Restock PO'}
+                  {draftingPo ? 'Drafting…' : t('draftRestockPo')}
                 </button>
               )}
               <button
                 type="button"
-                className="btn-secondary py-1 px-2.5 text-xs"
+                className="btn-secondary py-1 px-2.5 text-xs leading-snug"
                 onClick={() => {
-                  const msg = '⚠️ *Kottravai Low-Stock Alert*\n' + lowStock.map(p => `• ${p.name}: ${p.free_to_use_qty} ${p.unit} left`).join('\n')
+                  const msg = '⚠️ *SVANA Low-Stock Alert*\n' + lowStock.map(p => `• ${p.name}: ${p.free_to_use_qty} ${p.unit} left`).join('\n') + '\n— SVANA Rural ERP'
                   navigator.clipboard?.writeText(msg)
                   toast('WhatsApp low-stock alert copied', 'success')
                 }}
               >
-                📲 Copy WhatsApp Alert
+                {t('copyWhatsappAlert')}
               </button>
-              <button className="text-xs text-burgundy-800 hover:underline font-medium" onClick={() => nav('/products')}>View all →</button>
+              <button className="text-xs text-burgundy-800 hover:underline font-medium" onClick={() => nav('/products')}>{t('viewAll')}</button>
             </div>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {lowStock.map(p => <LowStockCard key={p.id} product={p} onClick={() => nav('/products')} />)}
+            {lowStock.map(p => <LowStockCard key={p.id} product={p} remainingLabel={t('remaining')} onClick={() => nav('/products')} />)}
           </div>
         </div>
       )}
 
       {/* ── Module Status Sections ── */}
       {canSales && (
-        <ModuleSection title="Sales Orders" onAll={() => nav('/sales')} navBase="/sales"
+        <ModuleSection title={t('salesOrders')} onAll={() => nav('/sales')} navBase="/sales"
           tones={['warning', 'success', 'info', 'warning', 'danger', 'success', 'success']}
           buckets={[
             ['Pending',     data.sales.PENDING],
@@ -338,7 +340,7 @@ export default function Dashboard() {
       )}
 
       {canPurchase && (
-        <ModuleSection title="Purchase Orders" onAll={() => nav('/purchase')} navBase="/purchase"
+        <ModuleSection title={t('purchaseOrders')} onAll={() => nav('/purchase')} navBase="/purchase"
           tones={['neutral', 'info', 'warning', 'success', 'danger']}
           buckets={[
             ['Draft',     data.purchase.Draft],
@@ -350,7 +352,7 @@ export default function Dashboard() {
       )}
 
       {canMfg && (
-        <ModuleSection title="Manufacturing Orders" onAll={() => nav('/manufacturing')} navBase="/manufacturing"
+        <ModuleSection title={t('Manufacturing Orders')} onAll={() => nav('/manufacturing')} navBase="/manufacturing"
           tones={['neutral', 'info', 'info', 'success', 'danger']}
           buckets={[
             ['Draft',       data.manufacturing.Draft],
@@ -363,18 +365,18 @@ export default function Dashboard() {
 
       {/* ── Quick Access ── */}
       <div className="card p-6 mb-8">
-        <div className="eyebrow mb-4">Quick Actions</div>
+        <div className="eyebrow mb-4">{t('quickActions')}</div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'New Sales Order',       icon: '🛍️', path: '/sales',         canSee: canSales },
-            { label: 'New Purchase Order',     icon: '🚚', path: '/purchase',       canSee: canPurchase },
-            { label: 'New Manufacturing Order',icon: '⚙️', path: '/manufacturing',  canSee: canMfg },
-            { label: 'View AI Insights',       icon: '🤖', path: '/ai',             canSee: hasIntelligence },
+            { label: t('newSalesOrder'),    icon: '🛍️', path: '/sales',         canSee: canSales },
+            { label: t('newPurchaseOrder'), icon: '🚚', path: '/purchase',      canSee: canPurchase },
+            { label: t('newMfgOrder'),      icon: '⚙️', path: '/manufacturing', canSee: canMfg },
+            { label: t('viewAiInsights'),   icon: '🤖', path: '/ai',            canSee: hasIntelligence },
           ].filter(a => a.canSee).map(a => (
             <button key={a.label} onClick={() => nav(a.path)}
               className="flex items-center gap-3 p-4 rounded-2xl bg-paper-50 hover:bg-rose-50 border border-line hover:border-rose-200 transition-all duration-250 text-left group">
               <span className="text-2xl group-hover:scale-110 transition-transform">{a.icon}</span>
-              <span className="text-sm font-medium text-ink-900">{a.label}</span>
+              <span className="text-sm font-medium text-ink-900 leading-snug">{a.label}</span>
               <svg className="w-4 h-4 text-ink-400 ml-auto group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/>
               </svg>

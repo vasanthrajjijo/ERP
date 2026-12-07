@@ -76,17 +76,19 @@ export default function Signup() {
       {/* Brand panel */}
       <div className="bg-burgundy-800 text-white p-12 hidden md:flex flex-col justify-between">
         <div className="font-display text-4xl leading-none">
-          kottravai
-          <div className="text-rose-300 text-sm tracking-[0.25em] uppercase mt-2">rural artisan cluster erp</div>
+          SVANA ERP
+          <div className="text-rose-300 text-xs tracking-[0.22em] uppercase mt-2">
+            AI-Powered ERP for Village-Level Artisan Clusters
+          </div>
         </div>
         <div>
           <div className="eyebrow text-rose-300 mb-3">Get Started</div>
-          <h1 className="font-display text-5xl leading-tight">Join Kottravai<br />Cluster ERP.</h1>
+          <h1 className="font-display text-5xl leading-tight">Join SVANA<br />Cluster ERP.</h1>
           <p className="text-rose-200/80 mt-4 max-w-sm">
-            Your account will be activated by a system administrator. Log in after approval to access your workspace.
+            Designed for village craft ecosystems &amp; Kottravai clusters. Your account will be activated by a system administrator.
           </p>
         </div>
-        <div className="text-rose-300/50 text-xs">Secure · Role-Based · Enterprise-Ready</div>
+        <div className="text-rose-300/60 text-xs">Developed by Srisaanth, VasanthRaj, Nitin &amp; Anas</div>
       </div>
 
       {/* Form */}

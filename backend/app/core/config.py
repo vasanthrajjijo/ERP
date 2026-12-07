@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     ENV: str = "development"
-    APP_NAME: str = "Kottravai Rural Artisan ERP"
+    APP_NAME: str = "SVANA · Rural Artisan Cluster ERP"
     # SQLite by default so it runs with zero setup; switch to Postgres by setting
     # DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/shiv_erp
     DATABASE_URL: str = "sqlite:///./shiv_erp.db"

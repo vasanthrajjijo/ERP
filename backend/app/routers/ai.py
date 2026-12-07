@@ -162,7 +162,7 @@ def _answer_from_erp_data(question: str, db: Session) -> tuple[str, dict]:
     # General executive summary
     s = art["summary"]
     reply = (
-        f"Kottravai Cluster Health: {hlth['overall_score']}/100 (Grade {hlth['grade']}).\n"
+        f"SVANA ERP Cluster Health: {hlth['overall_score']}/100 (Grade {hlth['grade']}).\n"
         f"• Open Orders: {open_sos} | Open Production Batches: {mfg_risk['open_mos']}\n"
         f"• Materials at Risk: {len(at_risk)} | QC Pass Rate: {s['qc_pass_rate_pct']}%\n"
         f"• Artisan Attendance Today: {s['present_today']}/{s['active_artisans']} ({s['attendance_pct']}%) | Pending Wages: ₹{s['pending_payout_total']:,.0f}"
@@ -178,7 +178,7 @@ def _try_llm_enhance(question: str, baseline: str, context: dict) -> str:
         payload = json.dumps({
             "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
             "messages": [
-                {"role": "system", "content": "You are Kottravai AI, an ERP operations assistant for rural artisan clusters. Answer concisely using ONLY the provided live ERP JSON data."},
+                {"role": "system", "content": "You are SVANA AI Co-Pilot, an ERP operations assistant for rural artisan clusters. Answer concisely using ONLY the provided live ERP JSON data."},
                 {"role": "user", "content": f"Question: {question}\nLive ERP Snapshot: {json.dumps(context, default=str)}"},
             ],
             "temperature": 0.2,

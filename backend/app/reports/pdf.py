@@ -23,17 +23,19 @@ class Report(FPDF):
 
     def header(self):
         self.set_fill_color(*BURGUNDY)
-        self.rect(0, 0, self.w, 28, "F")
-        self.set_xy(12, 8)
+        self.rect(0, 0, self.w, 30, "F")
+        self.set_xy(12, 7)
         self.set_text_color(255, 255, 255)
-        self.set_font("Helvetica", "B", 16)
-        self.cell(0, 8, "Kottravai Artisan Cluster ERP", ln=1)
+        self.set_font("Helvetica", "B", 15)
+        self.cell(0, 8, "SVANA ERP - Rural Artisan Cluster Platform", ln=1)
         self.set_xy(12, 16)
         self.set_font("Helvetica", "", 10)
         self.set_text_color(*ROSE)
-        self.cell(0, 6, self.title_text, ln=1)
+        self.cell(95, 6, self.title_text)
+        self.set_font("Helvetica", "I", 8)
+        self.cell(0, 6, "Engineered by Srisaanth, VasanthRaj, Nitin & Anas", align="R", ln=1)
         self.set_text_color(*INK)
-        self.set_y(34)
+        self.set_y(36)
 
     def footer(self):
         self.set_y(-14)
