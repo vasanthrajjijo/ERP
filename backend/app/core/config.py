@@ -1,7 +1,9 @@
 import os
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_DEFAULT_SECRET = "dev-only-insecure-secret-key-do-not-use-in-prod"
+_DEFAULT_SQLITE_URL = "sqlite:///./shiv_erp.db"
 
 
 class Settings(BaseSettings):
@@ -9,9 +11,8 @@ class Settings(BaseSettings):
 
     ENV: str = "development"
     APP_NAME: str = "SVANA · Rural Artisan Cluster ERP"
-    # SQLite by default so it runs with zero setup; switch to Postgres by setting
-    # DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/shiv_erp
-    DATABASE_URL: str = "sqlite:///./shiv_erp.db"
+    # SQLite by default for local dev; use Postgres (DATABASE_URL) in production / Vercel.
+    DATABASE_URL: str = _DEFAULT_SQLITE_URL
     SECRET_KEY: str = _DEV_DEFAULT_SECRET
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     ALGORITHM: str = "HS256"
@@ -19,9 +20,26 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:5188,http://127.0.0.1:5188"
     RATE_LIMIT_ENABLED: bool = True
 
+    @model_validator(mode="after")
+    def _adapt_vercel_runtime(self):
+        # Vercel serverless /var/task is read-only; relocate default SQLite to /tmp if no external DB is configured
+        if os.getenv("VERCEL") and self.DATABASE_URL == _DEFAULT_SQLITE_URL:
+            self.DATABASE_URL = "sqlite:////tmp/shiv_erp.db"
+        return self
+
     @property
     def allowed_origins_list(self) -> list[str]:
-        return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
+        origins = [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
+        for var in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.getenv(var, "").strip()
+            if host:
+                origin = host if host.startswith(("http://", "https://")) else f"https://{host}"
+                if origin not in origins:
+                    origins.append(origin)
+        app_url = os.getenv("APP_URL", "").strip()
+        if app_url and app_url not in origins:
+            origins.append(app_url)
+        return origins
 
     def validate_production_security(self) -> None:
         if self.ENV.lower() == "production":

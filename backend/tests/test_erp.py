@@ -24,6 +24,18 @@ def test_production_rejects_weak_secret():
         pass
 
 
+def test_vercel_runtime_adapts_db_and_cors(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_URL", "svana-erp-preview.vercel.app")
+    s_default = Settings()
+    assert s_default.DATABASE_URL == "sqlite:////tmp/shiv_erp.db"
+    assert "https://svana-erp-preview.vercel.app" in s_default.allowed_origins_list
+
+    s_pg = Settings(DATABASE_URL="postgresql+psycopg://u:p@db.example.com:5432/svana")
+    assert s_pg.DATABASE_URL.startswith("postgresql+psycopg://")
+
+
 def test_health_checks_database(client):
     r = client.get("/api/health")
     assert r.status_code == 200
