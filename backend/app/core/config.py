@@ -22,6 +22,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _adapt_vercel_runtime(self):
+        # If Vercel Neon integration provided POSTGRES_URL without DATABASE_URL, pick it up
+        if self.DATABASE_URL == _DEFAULT_SQLITE_URL and os.getenv("POSTGRES_URL"):
+            self.DATABASE_URL = os.getenv("POSTGRES_URL", _DEFAULT_SQLITE_URL)
+        # Normalize Neon/Vercel Postgres URLs to use psycopg v3 driver instead of missing psycopg2
+        if self.DATABASE_URL.startswith("postgres://"):
+            self.DATABASE_URL = "postgresql+psycopg://" + self.DATABASE_URL[len("postgres://"):]
+        elif self.DATABASE_URL.startswith("postgresql://"):
+            self.DATABASE_URL = "postgresql+psycopg://" + self.DATABASE_URL[len("postgresql://"):]
         # Vercel serverless /var/task is read-only; relocate default SQLite to /tmp if no external DB is configured
         if os.getenv("VERCEL") and self.DATABASE_URL == _DEFAULT_SQLITE_URL:
             self.DATABASE_URL = "sqlite:////tmp/shiv_erp.db"

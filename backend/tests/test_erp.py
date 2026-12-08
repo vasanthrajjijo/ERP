@@ -35,6 +35,12 @@ def test_vercel_runtime_adapts_db_and_cors(monkeypatch):
     s_pg = Settings(DATABASE_URL="postgresql+psycopg://u:p@db.example.com:5432/svana")
     assert s_pg.DATABASE_URL.startswith("postgresql+psycopg://")
 
+    s_neon = Settings(DATABASE_URL="postgresql://u:p@ep-test.aws.neon.tech/neondb?sslmode=require")
+    assert s_neon.DATABASE_URL == "postgresql+psycopg://u:p@ep-test.aws.neon.tech/neondb?sslmode=require"
+
+    s_heroku = Settings(DATABASE_URL="postgres://u:p@host/db")
+    assert s_heroku.DATABASE_URL == "postgresql+psycopg://u:p@host/db"
+
 
 def test_health_checks_database(client):
     r = client.get("/api/health")
