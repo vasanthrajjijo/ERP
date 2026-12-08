@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Field, Spinner, Modal } from '../components/ui'
 
@@ -38,6 +39,7 @@ const EMPTY_FORM = { name:'', login_id:'', email:'', password:'', role:'Normal U
 
 export default function Users() {
   const { user: me, isAdmin } = useAuth()
+  const { t } = useI18n()
   const { toast, confirm } = useFeedback()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -136,19 +138,19 @@ export default function Users() {
   return (
     <div>
       <PageHeader
-        title="User Management"
-        subtitle="System Administration"
-        actions={<button className="btn-primary" onClick={openCreate}>+ Add User</button>}
+        title={t('usersTitle')}
+        subtitle={t('usersSub')}
+        actions={<button className="btn-primary leading-snug" onClick={openCreate}>{t('addUserBtn')}</button>}
       />
 
       {/* Filters */}
       <div className="flex gap-3 mb-6 flex-wrap">
-        <input className="input max-w-xs" placeholder="Search name, email, login…" value={search} onChange={e => setSearch(e.target.value)} />
+        <input className="input max-w-xs" placeholder={t('searchUsersPlaceholder')} value={search} onChange={e => setSearch(e.target.value)} />
         <select className="input max-w-xs" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
-          <option value="">All Roles</option>
+          <option value="">{t('allRoles')}</option>
           {ROLES.map(r => <option key={r}>{r}</option>)}
         </select>
-        <div className="text-ink-400 text-sm self-center">{filtered.length} users</div>
+        <div className="text-ink-400 text-sm self-center">{filtered.length} {t('usersSuffix')}</div>
       </div>
 
       {loading ? <Spinner /> : (
@@ -156,12 +158,12 @@ export default function Users() {
           <table className="w-full text-sm">
             <thead className="border-b border-line">
               <tr className="text-left">
-                <th className="px-4 py-3 text-ink-400 font-medium">User</th>
-                <th className="px-4 py-3 text-ink-400 font-medium hidden sm:table-cell">Role</th>
-                <th className="px-4 py-3 text-ink-400 font-medium hidden lg:table-cell">Department</th>
-                <th className="px-4 py-3 text-ink-400 font-medium hidden md:table-cell">Last Login</th>
-                <th className="px-4 py-3 text-ink-400 font-medium">Status</th>
-                <th className="px-4 py-3 text-ink-400 font-medium text-right">Actions</th>
+                <th className="px-4 py-3 text-ink-400 font-medium">{t('userLabel')}</th>
+                <th className="px-4 py-3 text-ink-400 font-medium hidden sm:table-cell">{t('roleLabel')}</th>
+                <th className="px-4 py-3 text-ink-400 font-medium hidden lg:table-cell">{t('department')}</th>
+                <th className="px-4 py-3 text-ink-400 font-medium hidden md:table-cell">{t('lastLoginCol')}</th>
+                <th className="px-4 py-3 text-ink-400 font-medium">{t('status')}</th>
+                <th className="px-4 py-3 text-ink-400 font-medium text-right">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -181,18 +183,18 @@ export default function Users() {
                   </td>
                   <td className="px-4 py-3 text-ink-600 hidden lg:table-cell">{u.department || '—'}</td>
                   <td className="px-4 py-3 text-ink-400 text-xs hidden md:table-cell">
-                    {u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}
+                    {u.last_login ? new Date(u.last_login).toLocaleString() : t('neverLabel')}
                   </td>
                   <td className="px-4 py-3">
                     <button onClick={() => toggleStatus(u)} className={`chip cursor-pointer ${u.status === 'Active' ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'}`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />{u.status}
+                      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />{t(u.status, u.status)}
                     </button>
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <button className="text-xs text-burgundy-800 hover:underline mr-3" onClick={() => openEdit(u)}>Edit</button>
-                    <button className="text-xs text-info hover:underline mr-3" onClick={() => { setResetTarget(u); setResetPw('') }}>Reset PW</button>
+                    <button className="text-xs text-burgundy-800 hover:underline mr-3" onClick={() => openEdit(u)}>{t('edit')}</button>
+                    <button className="text-xs text-info hover:underline mr-3" onClick={() => { setResetTarget(u); setResetPw('') }}>{t('resetPwBtn')}</button>
                     {u.id !== me?.id && (
-                      <button className="text-xs text-danger hover:underline" onClick={() => deleteUser(u)}>Delete</button>
+                      <button className="text-xs text-danger hover:underline" onClick={() => deleteUser(u)}>{t('deleteLabel')}</button>
                     )}
                   </td>
                 </tr>
@@ -200,7 +202,7 @@ export default function Users() {
             </tbody>
           </table>
           {filtered.length === 0 && (
-            <div className="text-center text-ink-400 py-12">No users found</div>
+            <div className="text-center text-ink-400 py-12">{t('noUsersFound')}</div>
           )}
         </div>
       )}

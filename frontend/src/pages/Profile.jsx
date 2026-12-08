@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { PageHeader, Field } from '../components/ui'
 
 const ROLE_BADGE = {
@@ -69,6 +70,7 @@ function Avatar({ user, size = 24, onUpload, onError }) {
 
 export default function Profile() {
   const { user, setUser, isAdmin, logout } = useAuth()
+  const { t } = useI18n()
   const nav = useNavigate()
   const admin = isAdmin()
   const [form, setForm] = useState({
@@ -126,7 +128,7 @@ export default function Profile() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="My Profile" subtitle="User login detail management" />
+      <PageHeader title={t('profileTitle')} subtitle={t('profileSub')} />
 
       {/* Hero card */}
       <div className="card mb-6 overflow-hidden">
@@ -155,17 +157,17 @@ export default function Profile() {
           {/* Meta row */}
           <div className="grid sm:grid-cols-3 gap-4 text-sm border-t border-line pt-4">
             <div>
-              <div className="eyebrow text-xs mb-1">Login ID</div>
+              <div className="eyebrow text-xs mb-1">{t('loginIdLabel')}</div>
               <div className="text-ink-700 font-mono">{user?.login_id}</div>
             </div>
             <div>
-              <div className="eyebrow text-xs mb-1">Email</div>
+              <div className="eyebrow text-xs mb-1">{t('email')}</div>
               <div className="text-ink-700">{user?.email}</div>
             </div>
             <div>
-              <div className="eyebrow text-xs mb-1">Last Login</div>
+              <div className="eyebrow text-xs mb-1">{t('lastLoginCol')}</div>
               <div className="text-ink-700">
-                {user?.last_login ? new Date(user.last_login).toLocaleString() : 'This session'}
+                {user?.last_login ? new Date(user.last_login).toLocaleString() : t('thisSession')}
               </div>
             </div>
           </div>
@@ -174,22 +176,22 @@ export default function Profile() {
 
       {/* Edit form */}
       <div className="card p-6">
-        <div className="eyebrow mb-4">Edit Details</div>
+        <div className="eyebrow mb-4">{t('editDetails')}</div>
         {err && <div className="mb-4 p-3 bg-danger-bg text-danger rounded-xl text-sm">{err}</div>}
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Full Name">
+          <Field label={t('fullName')}>
             <input className="input" value={form.name} onChange={set('name')} />
           </Field>
-          <Field label="Mobile Number">
+          <Field label={t('mobileNumber')}>
             <input className="input" value={form.mobile} onChange={set('mobile')} />
           </Field>
-          <Field label="Address">
+          <Field label={t('address')}>
             <input className="input" value={form.address} onChange={set('address')} />
           </Field>
-          <Field label="Email (read-only)">
+          <Field label={`${t('email')} ${t('readOnlyTag')}`}>
             <input className="input bg-paper-50 text-ink-400" disabled value={user?.email || ''} />
           </Field>
-          <Field label={`Position${admin ? '' : ' (read-only)'}`}>
+          <Field label={`${t('positionLabel')}${admin ? '' : ` ${t('readOnlyTag')}`}`}>
             <input
               className={`input ${admin ? '' : 'bg-paper-50 text-ink-400'}`}
               disabled={!admin}
@@ -197,29 +199,29 @@ export default function Profile() {
               onChange={set('position')}
             />
           </Field>
-          <Field label="Department (read-only)">
+          <Field label={`${t('department')} ${t('readOnlyTag')}`}>
             <input className="input bg-paper-50 text-ink-400" disabled value={user?.department || ''} />
           </Field>
         </div>
 
         {/* Permissions summary */}
         <div className="mt-6 p-4 rounded-xl bg-paper-50 border border-line">
-          <div className="eyebrow text-xs mb-2">Permission Summary</div>
+          <div className="eyebrow text-xs mb-2">{t('permissionSummary')}</div>
           <div className="text-sm text-ink-600">
             {user?.role === 'System Administrator' || user?.role === 'Admin'
-              ? 'Full access to all modules — create, edit, approve, delete.'
-              : `Role: ${user?.role}. Contact your system administrator to adjust permissions.`}
+              ? t('fullAccessDesc')
+              : `${t('roleLabel')}: ${user?.role}.`}
           </div>
         </div>
 
         <div className="flex items-center gap-3 mt-6">
           <button className="btn-primary" onClick={save} disabled={busy}>
-            {busy ? 'Saving…' : 'Save Changes'}
+            {busy ? t('saving') : t('saveChanges')}
           </button>
           <button className="btn-secondary text-rose-600 hover:bg-rose-50 border-rose-200" onClick={() => { logout(); nav('/login') }}>
-            Logout
+            {t('logout')}
           </button>
-          {saved && <span className="text-success text-sm font-medium">✓ Saved successfully</span>}
+          {saved && <span className="text-success text-sm font-medium">{t('savedSuccess')}</span>}
         </div>
         {!admin && (
           <p className="text-xs text-ink-400 mt-3">
@@ -230,26 +232,26 @@ export default function Profile() {
 
       {/* Change Password */}
       <form onSubmit={changePassword} className="card p-6 mt-6">
-        <div className="eyebrow mb-4">Security · Change Password</div>
+        <div className="eyebrow mb-4">{t('securityChangePw')}</div>
         {pwErr && <div className="mb-4 p-3 bg-danger-bg text-danger rounded-xl text-sm">{pwErr}</div>}
         {pwMsg && <div className="mb-4 p-3 bg-success-bg text-success rounded-xl text-sm">{pwMsg}</div>}
         <div className="grid sm:grid-cols-3 gap-4">
-          <Field label="Current Password">
+          <Field label={t('currentPw')}>
             <input className="input" type="password" value={pwForm.current_password}
               onChange={e => setPwForm(f => ({ ...f, current_password: e.target.value }))} required />
           </Field>
-          <Field label="New Password">
+          <Field label={t('newPw')}>
             <input className="input" type="password" value={pwForm.new_password}
               onChange={e => setPwForm(f => ({ ...f, new_password: e.target.value }))} required />
           </Field>
-          <Field label="Confirm New Password">
+          <Field label={t('confirmNewPw')}>
             <input className="input" type="password" value={pwForm.confirm}
               onChange={e => setPwForm(f => ({ ...f, confirm: e.target.value }))} required />
           </Field>
         </div>
         <div className="mt-4">
           <button className="btn-secondary" type="submit" disabled={pwBusy}>
-            {pwBusy ? 'Updating…' : 'Update Password'}
+            {pwBusy ? t('updating') : t('updatePw')}
           </button>
         </div>
       </form>

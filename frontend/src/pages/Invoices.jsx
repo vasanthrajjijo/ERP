@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import api, { money } from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, Chip, EmptyState, Modal, Field } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -17,6 +18,7 @@ const INV_TONE = {
 export default function Invoices() {
   const { isCustomer } = useAuth()
   const { toast } = useFeedback()
+  const { t } = useI18n()
   const customerMode = isCustomer()
 
   const [invoices, setInvoices] = useState(null)
@@ -123,11 +125,11 @@ export default function Invoices() {
     <>
       <div className="animate-fade-in pb-10 print:hidden">
         <PageHeader
-          title="Invoicing & Billing"
-          subtitle="Financial Operations"
+          title={t('invoicesTitle')}
+          subtitle={t('invoicesSub')}
           actions={!customerMode && (
             <button
-              className="btn-primary"
+              className="btn-primary leading-snug"
               onClick={() => {
                 setGenForm({ orderId: eligibleOrders[0]?.id || '', tax_rate: 18, due_days: 30, notes: '' })
                 setGenModal(true)
@@ -135,7 +137,7 @@ export default function Invoices() {
               disabled={eligibleOrders.length === 0}
               title={eligibleOrders.length === 0 ? 'All eligible orders are already invoiced' : ''}
             >
-              + Generate {view === 'Receivable' ? 'Invoice' : 'Vendor Bill'}
+              {view === 'Receivable' ? t('generateInvoice') : t('generateBill')}
             </button>
           )}
         />
@@ -145,68 +147,68 @@ export default function Invoices() {
             onClick={() => setView('Receivable')}
             className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${view === 'Receivable' ? 'bg-burgundy-800 text-white shadow-sm' : 'text-ink-500 hover:text-ink-900 hover:bg-paper-50'}`}
           >
-            Accounts Receivable (Sales)
+            {t('accountsReceivable')}
           </button>
           {!customerMode && (
             <button
               onClick={() => setView('Payable')}
               className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${view === 'Payable' ? 'bg-burgundy-800 text-white shadow-sm' : 'text-ink-500 hover:text-ink-900 hover:bg-paper-50'}`}
             >
-              Accounts Payable (Purchase)
+              {t('accountsPayable')}
             </button>
           )}
         </div>
 
         <div className="card overflow-hidden">
           <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-            <span className="font-semibold text-ink-900">{view === 'Receivable' ? 'Customer Invoices' : 'Vendor Bills'}</span>
-            <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{rows.length} records</span>
+            <span className="font-semibold text-ink-900">{view === 'Receivable' ? t('customerInvoices') : t('vendorBills')}</span>
+            <span className="text-xs bg-white px-2 py-1 rounded-full border border-line">{rows.length} {t('records')}</span>
           </div>
           {rows.length > 0 ? (
             <DataTable
               rows={rows}
               columns={[
-                { key: 'reference', label: 'Invoice No', mono: true, render: (r) => <span className="font-bold text-burgundy-800">{r.reference}</span> },
-                { key: 'source_ref', label: 'Source Order', mono: true },
-                { key: 'partner', label: view === 'Receivable' ? 'Customer' : 'Vendor', render: (r) => <span className="font-medium text-ink-900">{r.partner}</span> },
-                { key: 'due_date', label: 'Due Date', render: (r) => r.due_date?.slice(0, 10) || '—' },
-                { key: 'total_amount', label: 'Total (incl. GST)', right: true, mono: true, render: (r) => <span className="font-semibold">{money(r.total_amount)}</span> },
-                { key: 'balance_due', label: 'Balance Due', right: true, mono: true, render: (r) => <span className={r.balance_due > 0 ? 'text-danger font-semibold' : 'text-success'}>{money(r.balance_due)}</span> },
-                { key: 'status', label: 'Status', render: (r) => <Chip tone={INV_TONE[r.status] || 'neutral'}>{r.status}</Chip> },
+                { key: 'reference', label: t('invoiceNoCol'), mono: true, render: (r) => <span className="font-bold text-burgundy-800">{r.reference}</span> },
+                { key: 'source_ref', label: t('sourceOrderCol'), mono: true },
+                { key: 'partner', label: view === 'Receivable' ? t('customer') : t('vendor'), render: (r) => <span className="font-medium text-ink-900">{r.partner}</span> },
+                { key: 'due_date', label: t('dueDate'), render: (r) => r.due_date?.slice(0, 10) || '—' },
+                { key: 'total_amount', label: t('totalInclGst'), right: true, mono: true, render: (r) => <span className="font-semibold">{money(r.total_amount)}</span> },
+                { key: 'balance_due', label: t('balanceDueCol'), right: true, mono: true, render: (r) => <span className={r.balance_due > 0 ? 'text-danger font-semibold' : 'text-success'}>{money(r.balance_due)}</span> },
+                { key: 'status', label: t('status'), render: (r) => <Chip tone={INV_TONE[r.status] || 'neutral'}>{t(r.status, r.status)}</Chip> },
                 {
                   key: 'action', label: '', right: true, render: (r) => (
                     <div className="flex justify-end gap-2">
                       {!customerMode && r.status !== 'Paid' && (
-                        <button className="btn-primary py-1 px-3 text-xs" onClick={() => openPayment(r)}>
-                          Record Payment
+                        <button className="btn-primary py-1 px-3 text-xs leading-snug" onClick={() => openPayment(r)}>
+                          {t('recordPayment')}
                         </button>
                       )}
-                      <button className="btn-secondary py-1 px-3 text-xs" onClick={() => handlePrint(r)}>
-                        Print PDF
+                      <button className="btn-secondary py-1 px-3 text-xs leading-snug" onClick={() => handlePrint(r)}>
+                        {t('printPdf')}
                       </button>
                     </div>
                   ),
                 },
               ]}
             />
-          ) : <EmptyState title={`No ${view.toLowerCase()} records found`} type="default" />}
+          ) : <EmptyState title={view === 'Receivable' ? t('noReceivableFound') : t('noPayableFound')} type="default" />}
         </div>
       </div>
 
       {/* Record Payment Modal */}
       {payModal && (
-        <Modal title={`Record Payment · ${payModal.reference}`} onClose={() => setPayModal(null)} size="max-w-md">
+        <Modal title={`${t('recordPayment')} · ${payModal.reference}`} onClose={() => setPayModal(null)} size="max-w-md">
           <form onSubmit={submitPayment} className="space-y-4">
             <div className="p-3 rounded-xl bg-paper-50 border border-line text-sm flex justify-between">
-              <span className="text-ink-500">Remaining Balance</span>
+              <span className="text-ink-500">{t('remainingBalance')}</span>
               <span className="font-mono font-bold text-burgundy-800">{money(payModal.balance_due)}</span>
             </div>
-            <Field label="Payment Amount (₹)">
+            <Field label={t('paymentAmount')}>
               <input className="input" type="number" step="0.01" min="0.01" max={payModal.balance_due}
                 value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} required />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Method">
+              <Field label={t('methodLabel')}>
                 <select className="input" value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })}>
                   <option>Bank Transfer</option>
                   <option>UPI</option>
@@ -214,13 +216,13 @@ export default function Invoices() {
                   <option>Cash</option>
                 </select>
               </Field>
-              <Field label="Payment Ref / UTR">
+              <Field label={t('paymentRef')}>
                 <input className="input" value={payForm.reference} onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })} placeholder="UTR / Txn ID" />
               </Field>
             </div>
             {payModal.payments?.length > 0 && (
               <div className="pt-2 border-t border-line">
-                <div className="eyebrow text-xs mb-2">Previous Payments</div>
+                <div className="eyebrow text-xs mb-2">{t('previousPayments')}</div>
                 <div className="space-y-1 max-h-28 overflow-y-auto text-xs">
                   {payModal.payments.map((p) => (
                     <div key={p.id} className="flex justify-between text-ink-600">
@@ -232,8 +234,8 @@ export default function Invoices() {
               </div>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" className="btn-secondary" onClick={() => setPayModal(null)}>Cancel</button>
-              <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Recording…' : 'Save Payment'}</button>
+              <button type="button" className="btn-secondary" onClick={() => setPayModal(null)}>{t('cancel')}</button>
+              <button type="submit" className="btn-primary" disabled={busy}>{busy ? t('recording') : t('savePayment')}</button>
             </div>
           </form>
         </Modal>

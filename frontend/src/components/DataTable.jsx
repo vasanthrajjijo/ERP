@@ -1,4 +1,8 @@
-export default function DataTable({ columns, rows, onRow, empty = 'Nothing here yet.' }) {
+import { useI18n } from '../i18n'
+
+export default function DataTable({ columns, rows, onRow, empty }) {
+  const i18n = useI18n()
+  const emptyText = empty ?? (i18n ? i18n.t('nothingHere', 'Nothing here yet.') : 'Nothing here yet.')
   return (
     <div className="card overflow-hidden">
       <div className="w-full overflow-x-auto">
@@ -8,7 +12,7 @@ export default function DataTable({ columns, rows, onRow, empty = 'Nothing here 
           </thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={columns.length} className="td text-center text-ink-400 py-12">{empty}</td></tr>
+              <tr><td colSpan={columns.length} className="td text-center text-ink-400 py-12">{emptyText}</td></tr>
             )}
             {rows.map((row, i) => (
               <tr key={row.id ?? i}

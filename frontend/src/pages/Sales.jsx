@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api, { money } from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, StatusChip, Chip, Spinner, Field, Avatar, ViewToggle, Drawer, Modal, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -24,7 +25,8 @@ const COL_LABELS = {
 }
 
 function KanbanSO({ rows, onOpen }) {
-  if (!rows?.length) return <EmptyState title="No sales orders yet" type="sales" />
+  const { t } = useI18n()
+  if (!rows?.length) return <EmptyState title={t('noSalesYet')} type="sales" />
   const activeRows = rows.filter(r => r.status !== 'CANCELLED')
   return (
     <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar">
@@ -34,7 +36,7 @@ function KanbanSO({ rows, onOpen }) {
         return (
           <div key={col} className="kanban-col min-w-[200px] flex-shrink-0">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-ink-500">{COL_LABELS[col]}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-ink-500">{t(COL_LABELS[col], COL_LABELS[col])}</span>
               <span className="bg-paper-0 text-ink-500 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-line">{cards.length}</span>
             </div>
             <div className="space-y-3">
@@ -49,7 +51,7 @@ function KanbanSO({ rows, onOpen }) {
                     <div className="font-medium text-sm text-ink-900 truncate group-hover:text-burgundy-800 transition-colors">{r.customer}</div>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-line/40">
-                    <Chip tone={STATUS_TONES[r.status] || 'neutral'} className="text-[10px]">{r.status}</Chip>
+                    <Chip tone={STATUS_TONES[r.status] || 'neutral'} className="text-[10px]">{t(COL_LABELS[r.status] || r.status, r.status)}</Chip>
                     <div className="font-semibold text-sm text-ink-900">{money(r.total)}</div>
                   </div>
                 </div>
@@ -419,6 +421,7 @@ function CreateSO({ onClose, onDone }) {
 // ─── Main Export ───
 export default function Sales() {
   const { isCustomer } = useAuth()
+  const { t } = useI18n()
   const customerMode = isCustomer()
 
   const [rows, setRows] = useState(null)
@@ -441,13 +444,13 @@ export default function Sales() {
   return (
     <div className="animate-fade-in">
       <PageHeader
-        title={customerMode ? 'My Orders' : 'Sales Orders'}
-        subtitle={customerMode ? 'Track your order status' : 'Order Management'}
+        title={customerMode ? t('My Orders') : t('salesTitle')}
+        subtitle={t('salesSub')}
         actions={<>
           {!customerMode && <ViewToggle view={view} setView={setView} />}
           {!customerMode && (
-            <button className="btn-primary" onClick={() => setCreating(true)}>
-              <span className="text-lg leading-none">+</span> New Order
+            <button className="btn-primary leading-snug" onClick={() => setCreating(true)}>
+              <span className="text-lg leading-none">+</span> {t('newOrder')}
             </button>
           )}
         </>} />
@@ -456,8 +459,8 @@ export default function Sales() {
       {customerMode ? (
         rows.length === 0
           ? (
-            <EmptyState title="No orders yet" type="default">
-              <p className="text-sm text-ink-500 mt-2">Go to <a href="/products" className="text-burgundy-800 hover:underline">Products</a> to place your first order.</p>
+            <EmptyState title={t('noCustomerOrders')} type="default">
+              <p className="text-sm text-ink-500 mt-2">{t('browseProductsHint')}</p>
             </EmptyState>
           )
           : (
@@ -478,7 +481,7 @@ export default function Sales() {
               return (
                 <div key={col} className={`card p-3 text-center ${count > 0 ? '' : 'opacity-50'}`}>
                   <div className={`font-display text-2xl font-semibold text-${STATUS_TONES[col] || 'ink'}-600`}>{count}</div>
-                  <div className="text-[10px] text-ink-400 mt-0.5 uppercase tracking-wider">{COL_LABELS[col]}</div>
+                  <div className="text-[10px] text-ink-400 mt-0.5 uppercase tracking-wider">{t(COL_LABELS[col], COL_LABELS[col])}</div>
                 </div>
               )
             })}
@@ -489,17 +492,17 @@ export default function Sales() {
               <DataTable
                 onRow={r => api.get(`/sales-orders/${r.id}`).then(x => setOpen(x.data))}
                 columns={[
-                  { key: 'reference', label: 'Order ID', mono: true },
-                  { key: 'created_at', label: 'Date', render: r => r.created_at?.slice(0, 10) || '—' },
-                  { key: 'customer', label: 'Customer', render: r => (
+                  { key: 'reference', label: t('orderIdCol'), mono: true },
+                  { key: 'created_at', label: t('date'), render: r => r.created_at?.slice(0, 10) || '—' },
+                  { key: 'customer', label: t('customer'), render: r => (
                     <div className="flex items-center gap-2 font-medium text-ink-900">
                       <Avatar name={r.customer} size="xs" /> {r.customer}
                     </div>
                   )},
-                  { key: 'lines', label: 'Items', render: r => r.lines?.length || 0 },
-                  { key: 'total', label: 'Total', right: true, mono: true, render: r => money(r.total) },
-                  { key: 'status', label: 'Status', render: r => (
-                    <Chip tone={STATUS_TONES[r.status] || 'neutral'} className="text-xs">{r.status?.replace(/_/g, ' ')}</Chip>
+                  { key: 'lines', label: t('items'), render: r => r.lines?.length || 0 },
+                  { key: 'total', label: t('totalLabel'), right: true, mono: true, render: r => money(r.total) },
+                  { key: 'status', label: t('status'), render: r => (
+                    <Chip tone={STATUS_TONES[r.status] || 'neutral'} className="text-xs">{t(COL_LABELS[r.status] || r.status, r.status?.replace(/_/g, ' '))}</Chip>
                   )},
                 ]} rows={rows} />
             </div>

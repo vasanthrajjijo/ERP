@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { PageHeader, Spinner, StatCard, ProgressBar } from '../components/ui'
 
 /* ── Helpers ── */
@@ -101,6 +102,7 @@ function PieChart({ data, donut = false, size = 180, totalLabel = '' }) {
 /* ── Main Component ── */
 export default function Analytics() {
   const { can } = useAuth()
+  const { t } = useI18n()
   const nav = useNavigate()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -129,15 +131,15 @@ export default function Analytics() {
   const { sales, purchase, manufacturing, inventory, top_products_by_revenue, gross_margin, recent_audit_events } = data
 
   const salesPie = [
-    { label: 'Delivered',     value: sales.delivered_orders },
-    { label: 'Confirmed',     value: Math.max(0, sales.confirmed_orders - sales.delivered_orders) },
-    { label: 'Pending',       value: Math.max(0, sales.pending_delivery - sales.confirmed_orders) },
+    { label: t('Delivered'),     value: sales.delivered_orders },
+    { label: t('Confirmed'),     value: Math.max(0, sales.confirmed_orders - sales.delivered_orders) },
+    { label: t('Pending'),       value: Math.max(0, sales.pending_delivery - sales.confirmed_orders) },
   ].filter(d => d.value > 0)
 
   const moPie = [
-    { label: 'Completed',   value: manufacturing.completed },
-    { label: 'In Progress', value: manufacturing.in_progress },
-    { label: 'Planned',     value: manufacturing.planned },
+    { label: t('Completed'),   value: manufacturing.completed },
+    { label: t('In Progress'), value: manufacturing.in_progress },
+    { label: t('Planned'),     value: manufacturing.planned },
   ].filter(d => d.value > 0)
 
   const topProductsPie = top_products_by_revenue.slice(0, 5).map(p => ({
@@ -146,43 +148,43 @@ export default function Analytics() {
   }))
 
   const revenuePie = [
-    { label: 'Revenue',  value: Math.round(sales.total_revenue), color: '#501B24' },
-    { label: 'Cost',     value: Math.round(purchase.total_cost), color: '#D9B3BA' },
+    { label: t('healthSales'),  value: Math.round(sales.total_revenue), color: '#501B24' },
+    { label: t('totalCostLabel'), value: Math.round(purchase.total_cost), color: '#D9B3BA' },
   ]
   
   const marginPct = sales.total_revenue > 0 ? (gross_margin / sales.total_revenue) * 100 : 0
 
   return (
     <div className="animate-fade-in pb-10">
-      <PageHeader title="Profit Dashboard" subtitle="Financial & Operational Analytics" />
+      <PageHeader title={t('analyticsTitle')} subtitle={t('analyticsSub')} />
 
       {/* ── Executive Strip ── */}
       <div className="grid sm:grid-cols-4 gap-4 mb-8">
-        <StatCard label="Total Revenue" value={fmt(sales.total_revenue)} icon="📈" tone="brand" />
-        <StatCard label="Total Cost" value={fmt(purchase.total_cost)} icon="📉" tone="danger" />
+        <StatCard label={t('totalRevenue')} value={fmt(sales.total_revenue)} icon="📈" tone="brand" />
+        <StatCard label={t('totalCostLabel')} value={fmt(purchase.total_cost)} icon="📉" tone="danger" />
         <div className="card p-5 bg-gradient-to-br from-burgundy-800 to-burgundy-900 text-white relative overflow-hidden group">
           <div className="absolute right-0 top-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-white/10 transition-colors"></div>
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-2 opacity-80">
               <span className="text-xl">💰</span>
-              <span className="text-xs uppercase tracking-widest font-semibold">Gross Margin</span>
+              <span className="text-xs uppercase tracking-widest font-semibold">{t('grossMargin')}</span>
             </div>
             <div className="font-display text-4xl mb-1">{fmt(gross_margin)}</div>
-            <div className="text-sm font-medium text-rose-200">{marginPct.toFixed(1)}% of Revenue</div>
+            <div className="text-sm font-medium text-rose-200">{marginPct.toFixed(1)}{t('ofRevenue')}</div>
           </div>
         </div>
-        <StatCard label="Inventory Value" value={fmt(inventory.total_value)} icon="📦" tone="info" />
+        <StatCard label={t('inventoryValue')} value={fmt(inventory.total_value)} icon="📦" tone="info" />
       </div>
 
       {/* ── Financial Health ── */}
       <div className="grid lg:grid-cols-2 gap-6 mb-8">
         <div className="card p-6 flex flex-col justify-center">
-          <div className="text-sm font-bold text-ink-900 uppercase tracking-wider mb-6 text-center">Revenue vs Cost Breakdown</div>
+          <div className="text-sm font-bold text-ink-900 uppercase tracking-wider mb-6 text-center">{t('revVsCost')}</div>
           <PieChart data={revenuePie} donut size={220} totalLabel={marginPct > 0 ? `+${marginPct.toFixed(0)}%` : '0%'} />
         </div>
 
         <div className="card p-6">
-          <div className="text-sm font-bold text-ink-900 uppercase tracking-wider mb-6">Top Products by Revenue</div>
+          <div className="text-sm font-bold text-ink-900 uppercase tracking-wider mb-6">{t('topProductsRev')}</div>
           {topProductsPie.length ? (
             <div className="space-y-6">
               <PieChart data={topProductsPie} size={160} />
@@ -191,7 +193,7 @@ export default function Analytics() {
               </div>
             </div>
           ) : (
-            <div className="py-10 text-center text-ink-400 text-sm bg-paper-50 rounded-xl border border-dashed border-line">No sales data available</div>
+            <div className="py-10 text-center text-ink-400 text-sm bg-paper-50 rounded-xl border border-dashed border-line">{t('noSalesData')}</div>
           )}
         </div>
       </div>
@@ -202,19 +204,19 @@ export default function Analytics() {
         {/* Sales */}
         <div className="card p-6">
           <div className="flex items-center gap-2 text-sm font-bold text-ink-900 uppercase tracking-wider mb-6">
-            <span className="text-lg">🛒</span> Sales Activity
+            <span className="text-lg">🛒</span> {t('salesActivity')}
           </div>
           <div className="space-y-4 mb-6">
             <div className="flex justify-between items-center pb-2 border-b border-line/40">
-              <span className="text-xs text-ink-500 font-medium">Total Orders</span>
+              <span className="text-xs text-ink-500 font-medium">{t('totalOrdersLabel')}</span>
               <span className="font-mono font-bold text-ink-900">{sales.total_orders}</span>
             </div>
             <div className="flex justify-between items-center pb-2 border-b border-line/40">
-              <span className="text-xs text-ink-500 font-medium">Delivered</span>
+              <span className="text-xs text-ink-500 font-medium">{t('Delivered')}</span>
               <span className="font-mono font-bold text-success">{sales.delivered_orders}</span>
             </div>
             <div className="flex justify-between items-center pb-2 border-b border-line/40">
-              <span className="text-xs text-ink-500 font-medium">Pending</span>
+              <span className="text-xs text-ink-500 font-medium">{t('Pending')}</span>
               <span className="font-mono font-bold text-warning">{sales.pending_delivery}</span>
             </div>
           </div>
@@ -224,19 +226,19 @@ export default function Analytics() {
         {/* Manufacturing */}
         <div className="card p-6">
           <div className="flex items-center gap-2 text-sm font-bold text-ink-900 uppercase tracking-wider mb-6">
-            <span className="text-lg">⚙️</span> Production
+            <span className="text-lg">⚙️</span> {t('productionTitle')}
           </div>
           <div className="space-y-4 mb-6">
             <div className="flex justify-between items-center pb-2 border-b border-line/40">
-              <span className="text-xs text-ink-500 font-medium">Total MOs</span>
+              <span className="text-xs text-ink-500 font-medium">{t('totalMosLabel')}</span>
               <span className="font-mono font-bold text-ink-900">{manufacturing.total_orders}</span>
             </div>
             <div className="flex justify-between items-center pb-2 border-b border-line/40">
-              <span className="text-xs text-ink-500 font-medium">Completed</span>
+              <span className="text-xs text-ink-500 font-medium">{t('Completed')}</span>
               <span className="font-mono font-bold text-success">{manufacturing.completed}</span>
             </div>
             <div className="flex justify-between items-center pb-2 border-b border-line/40">
-              <span className="text-xs text-ink-500 font-medium">In Progress</span>
+              <span className="text-xs text-ink-500 font-medium">{t('In Progress')}</span>
               <span className="font-mono font-bold text-warning">{manufacturing.in_progress}</span>
             </div>
           </div>
@@ -246,37 +248,37 @@ export default function Analytics() {
         {/* Inventory */}
         <div className="card p-6 flex flex-col">
           <div className="flex items-center gap-2 text-sm font-bold text-ink-900 uppercase tracking-wider mb-6">
-            <span className="text-lg">🏭</span> Inventory Health
+            <span className="text-lg">🏭</span> {t('invHealthTitle')}
           </div>
           <div className="space-y-5 flex-1">
             <div>
               <div className="flex justify-between text-xs font-medium mb-1">
-                <span className="text-ink-500">Low Stock Items</span>
+                <span className="text-ink-500">{t('lowStockItems')}</span>
                 <span className={inventory.low_stock_count > 0 ? 'text-danger font-bold' : 'text-success font-bold'}>{inventory.low_stock_count}</span>
               </div>
               <ProgressBar value={inventory.low_stock_count > 0 ? (inventory.low_stock_count/inventory.total_products)*100 : 0} max={100} tone="danger" />
             </div>
             
             <div className="pt-4 border-t border-line/40">
-              <div className="text-[10px] uppercase tracking-widest text-ink-400 font-semibold mb-3">Last 30 Days Movement</div>
+              <div className="text-[10px] uppercase tracking-widest text-ink-400 font-semibold mb-3">{t('last30dMovement')}</div>
               <div className="flex justify-between items-center mb-2">
-                <span className="text-xs text-ink-600 flex items-center gap-1.5"><span className="text-success text-base">↓</span> Stock In</span>
-                <span className="font-mono font-bold">{inventory.stock_in_30d} units</span>
+                <span className="text-xs text-ink-600 flex items-center gap-1.5"><span className="text-success text-base">↓</span> {t('stockInLabel')}</span>
+                <span className="font-mono font-bold">{inventory.stock_in_30d} {t('units')}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-xs text-ink-600 flex items-center gap-1.5"><span className="text-danger text-base">↑</span> Stock Out</span>
-                <span className="font-mono font-bold">{inventory.stock_out_30d} units</span>
+                <span className="text-xs text-ink-600 flex items-center gap-1.5"><span className="text-danger text-base">↑</span> {t('stockOutLabel')}</span>
+                <span className="font-mono font-bold">{inventory.stock_out_30d} {t('units')}</span>
               </div>
             </div>
 
             <div className="pt-4 border-t border-line/40 mt-auto">
-              <div className="text-[10px] uppercase tracking-widest text-ink-400 font-semibold mb-3">Procurement</div>
+              <div className="text-[10px] uppercase tracking-widest text-ink-400 font-semibold mb-3">{t('healthProcurement')}</div>
               <div className="flex justify-between items-center mb-2">
-                <span className="text-xs text-ink-600">Total POs</span>
+                <span className="text-xs text-ink-600">{t('totalPosLabel')}</span>
                 <span className="font-mono font-bold">{purchase.total_orders}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-xs text-ink-600">Pending Receipt</span>
+                <span className="text-xs text-ink-600">{t('pendingReceipt')}</span>
                 <span className="font-mono font-bold text-warning">{purchase.pending_receipt}</span>
               </div>
             </div>
@@ -292,12 +294,12 @@ export default function Analytics() {
             📋
           </div>
           <div>
-            <div className="text-sm font-bold text-ink-900">System Activity Logs</div>
-            <div className="text-xs text-ink-500">{recent_audit_events} events recorded in the last 30 days</div>
+            <div className="text-sm font-bold text-ink-900">{t('systemActivityLogs')}</div>
+            <div className="text-xs text-ink-500">{recent_audit_events} {t('events30d')}</div>
           </div>
         </div>
         <button className="btn-secondary whitespace-nowrap" onClick={() => nav('/audit')}>
-          View Audit Log →
+          {t('viewAuditLog')}
         </button>
       </div>
 

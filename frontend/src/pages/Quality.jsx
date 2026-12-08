@@ -161,30 +161,30 @@ export default function Quality() {
             </div>
             {completedMos.length > 0 ? (
               <DataTable rows={completedMos} columns={[
-                { key: 'reference', label: 'MO Ref', mono: true },
-                { key: 'finished_product', label: 'Craft Item', render: (r) => <span className="font-medium text-ink-900">{r.finished_product}</span> },
-                { key: 'quantity', label: 'Produced Qty', right: true, mono: true, render: (r) => <span className="font-bold">{r.quantity}</span> },
-                { key: 'assignee', label: 'Lead', render: (r) => r.assignee || '—' },
-                { key: 'action', label: 'Action', right: true, render: (r) => (
+                { key: 'reference', label: t('moRefCol'), mono: true },
+                { key: 'finished_product', label: t('craftItemCol'), render: (r) => <span className="font-medium text-ink-900">{r.finished_product}</span> },
+                { key: 'quantity', label: t('producedQtyCol'), right: true, mono: true, render: (r) => <span className="font-bold">{r.quantity}</span> },
+                { key: 'assignee', label: t('leadCol'), render: (r) => r.assignee || '—' },
+                { key: 'action', label: t('actionLabel'), right: true, render: (r) => (
                   <button className="btn-primary py-1 px-3 text-xs leading-snug" onClick={() => openCreate(r)}>
                     {t('inspectBatch')}
                   </button>
                 )},
               ]} />
-            ) : <EmptyState title="No completed production to inspect" type="manufacturing" />}
+            ) : <EmptyState title={t('noCompletedMOs')} type="manufacturing" />}
           </div>
 
           {metrics?.by_defect_category?.length > 0 && (
             <div className="card p-4">
-              <div className="eyebrow mb-3">Defect Breakdown by Category</div>
+              <div className="eyebrow mb-3">{t('defectBreakdown')}</div>
               <div className="grid sm:grid-cols-2 gap-3">
                 {metrics.by_defect_category.map((d) => (
                   <div key={d.category} className="p-3 rounded-xl bg-paper-50 border border-line flex items-center justify-between">
                     <div>
                       <div className="text-sm font-semibold text-ink-900">{d.category}</div>
-                      <div className="text-xs text-ink-400">{d.count} failed batch(es)</div>
+                      <div className="text-xs text-ink-400">{d.count} {t('failedBatchesLabel')}</div>
                     </div>
-                    <Chip tone="danger">{d.defects} defects</Chip>
+                    <Chip tone="danger">{d.defects} {t('defectsLabel')}</Chip>
                   </div>
                 ))}
               </div>
@@ -200,11 +200,11 @@ export default function Quality() {
                 <span className="text-lg">📋</span>
                 <span className="font-semibold text-ink-900">{t('inspectionLog')}</span>
               </div>
-              <span className="text-xs text-ink-400">{inspections.length} records</span>
+              <span className="text-xs text-ink-400">{inspections.length} {t('records')}</span>
             </div>
             <div className="flex-1 overflow-y-auto no-scrollbar space-y-3">
               {inspections.length === 0 ? (
-                <div className="text-center py-10 text-ink-400 text-sm">No inspections recorded yet</div>
+                <div className="text-center py-10 text-ink-400 text-sm">{t('noInspectionsYet')}</div>
               ) : (
                 inspections.map((i) => (
                   <div key={i.id} className="bg-white p-3 rounded-xl border border-line shadow-sm">
@@ -252,8 +252,8 @@ export default function Quality() {
                         )}
                       </div>
                       <div className="flex gap-2 ml-auto">
-                        <button className="text-xs text-burgundy-800 hover:underline" onClick={() => openEdit(i)}>Edit</button>
-                        <button className="text-xs text-danger hover:underline" onClick={() => remove(i)}>Delete</button>
+                        <button className="text-xs text-burgundy-800 hover:underline" onClick={() => openEdit(i)}>{t('edit')}</button>
+                        <button className="text-xs text-danger hover:underline" onClick={() => remove(i)}>{t('deleteLabel')}</button>
                       </div>
                     </div>
                   </div>
@@ -266,35 +266,35 @@ export default function Quality() {
 
       {modal && (
         <Modal
-          title={modal.mode === 'create' ? `Inspect · ${modal.mo.reference}` : `Edit · ${modal.qc.reference}`}
+          title={modal.mode === 'create' ? `${t('inspectModalTitle')} · ${modal.mo.reference}` : `${t('edit')} · ${modal.qc.reference}`}
           onClose={() => setModal(null)}
           size="max-w-lg"
         >
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Result">
+              <Field label={t('resultLabel')}>
                 <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                  <option value="Pending">Pending</option>
-                  <option value="Passed">Passed</option>
-                  <option value="Failed">Failed</option>
+                  <option value="Pending">{t('Pending')}</option>
+                  <option value="Passed">{t('Passed')}</option>
+                  <option value="Failed">{t('Failed')}</option>
                 </select>
               </Field>
-              <Field label="Batch Code">
+              <Field label={t('batchCodeLabel')}>
                 <input className="input font-mono text-xs" value={form.batch_code}
                   onChange={(e) => setForm({ ...form, batch_code: e.target.value })} />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Attributed Artisan">
+              <Field label={t('attributedArtisanLabel')}>
                 <select className="input" value={form.artisan_id}
                   onChange={(e) => setForm({ ...form, artisan_id: e.target.value })}>
-                  <option value="">Cluster / Unspecified</option>
+                  <option value="">—</option>
                   {artisans.map((a) => (
                     <option key={a.id} value={a.id}>{a.name} ({a.village_cluster})</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Defect Category">
+              <Field label={t('defectCategoryLabel')}>
                 <select className="input" value={form.defect_category}
                   onChange={(e) => setForm({ ...form, defect_category: e.target.value })}>
                   {DEFECT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
@@ -302,11 +302,11 @@ export default function Quality() {
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Inspected Qty">
+              <Field label={t('inspectedQtyLabel')}>
                 <input className="input" type="number" min="0" value={form.inspected_qty}
                   onChange={(e) => setForm({ ...form, inspected_qty: e.target.value })} />
               </Field>
-              <Field label="Defects Found">
+              <Field label={t('defectsFoundLabel')}>
                 <input className="input" type="number" min="0" value={form.defects_found}
                   onChange={(e) => setForm({ ...form, defects_found: e.target.value })} />
               </Field>
@@ -314,17 +314,17 @@ export default function Quality() {
             <label className="flex items-center gap-2 text-sm text-ink-700 cursor-pointer">
               <input type="checkbox" className="accent-burgundy-800" checked={form.rework_required}
                 onChange={(e) => setForm({ ...form, rework_required: e.target.checked })} />
-              Rework required
+              {t('reworkRequiredLabel')}
             </label>
-            <Field label="Inspection Notes">
+            <Field label={t('inspectionNotesLabel')}>
               <textarea className="input min-h-[80px]" value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 placeholder="Weave density, natural dye uniformity, dimensions..." />
             </Field>
             <div className="flex justify-end gap-2 pt-2">
-              <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
+              <button className="btn-secondary" onClick={() => setModal(null)}>{t('cancel')}</button>
               <button className="btn-primary" onClick={save} disabled={busy}>
-                {busy ? 'Saving…' : 'Save Inspection'}
+                {busy ? t('saving') : t('saveInspection')}
               </button>
             </div>
           </div>

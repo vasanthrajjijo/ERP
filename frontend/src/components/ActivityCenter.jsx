@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '../api'
+import { useI18n } from '../i18n'
 import { Badge } from './ui'
 
 const TYPE_ICON = {
@@ -36,6 +37,7 @@ function groupByDate(items) {
 }
 
 export default function ActivityCenter() {
+  const { t } = useI18n()
   const [open, setOpen]       = useState(false)
   const [events, setEvents]   = useState([])
   const [read, setRead]       = useState(() => {
@@ -113,14 +115,14 @@ export default function ActivityCenter() {
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-line bg-paper-50">
             <div className="flex items-center gap-2">
-              <span className="font-display text-lg text-ink-900">Activity</span>
+              <span className="font-display text-lg text-ink-900">{t('activityTitle')}</span>
               {unread > 0 && <Badge count={unread} tone="danger" />}
             </div>
             <button
               onClick={() => saveRead(new Set(events.map(e => e.id)))}
               className="text-xs text-burgundy-800 hover:underline font-medium"
             >
-              Mark all read
+              {t('markAllRead')}
             </button>
           </div>
 
@@ -130,7 +132,7 @@ export default function ActivityCenter() {
               <button key={f} onClick={() => setFilter(f)}
                 className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                   filter === f ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:bg-rose-100'
-                }`}>{f}</button>
+                }`}>{f === 'All' ? t('all') : f === 'Sales' ? t('healthSales') : f === 'Purchase' ? t('healthProcurement') : f === 'Manufacturing' ? t('healthManufacturing') : t('stock')}</button>
             ))}
           </div>
 
@@ -141,12 +143,12 @@ export default function ActivityCenter() {
                 <div className="w-6 h-6 border-2 border-rose-200 border-t-burgundy-800 rounded-full animate-spin" />
               </div>
             ) : filtered.length === 0 ? (
-              <div className="text-center py-10 text-ink-400 text-sm">No activity yet</div>
+              <div className="text-center py-10 text-ink-400 text-sm">{t('noActivity')}</div>
             ) : (
               Object.entries(groups).map(([group, items]) => items.length > 0 && (
                 <div key={group}>
                   <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-300 bg-paper-50 border-b border-line/40">
-                    {group}
+                    {t(group.toLowerCase(), group)}
                   </div>
                   {items.map(ev => {
                     const isRead = read.has(ev.id)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api, { money } from '../api'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, StatusChip, Chip, Spinner, Field, Avatar, StepTracker, ViewToggle, Drawer, Modal, EmptyState, ProgressBar } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -11,7 +12,8 @@ import { getProductImage } from '../data/productImages'
 const PO_COLS = ['Draft', 'Confirmed', 'Partially Received', 'Fully Received', 'Cancelled']
 
 function KanbanPO({ rows, onOpen }) {
-  if (!rows?.length) return <EmptyState title="No purchase orders yet" type="default" />
+  const { t } = useI18n()
+  if (!rows?.length) return <EmptyState title={t('noPurchaseYet')} type="default" />
 
   return (
     <div className="grid md:grid-cols-5 gap-3">
@@ -20,7 +22,7 @@ function KanbanPO({ rows, onOpen }) {
         return (
           <div key={col} className="kanban-col">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-ink-500">{col}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-ink-500">{t(col, col)}</span>
               <span className="bg-paper-0 text-ink-500 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-line">{cards.length}</span>
             </div>
             <div className="space-y-3">
@@ -353,6 +355,7 @@ function DetailPO({ order, onClose, reload }) {
 }
 
 export default function Purchase() {
+  const { t } = useI18n()
   const [rows, setRows] = useState(null)
   const [open, setOpen] = useState(null)
   const [creating, setCreating] = useState(false)
@@ -378,11 +381,11 @@ export default function Purchase() {
 
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Purchase Orders" subtitle="Replenishment"
+      <PageHeader title={t('purchaseTitle')} subtitle={t('purchaseSub')}
         actions={<>
           <ViewToggle view={view} setView={setView} />
-          <button className="btn-primary" onClick={() => setCreating(true)}>
-            <span className="text-lg leading-none">+</span> New Order
+          <button className="btn-primary leading-snug" onClick={() => setCreating(true)}>
+            <span className="text-lg leading-none">+</span> {t('newOrder')}
           </button>
         </>} />
 
@@ -390,16 +393,16 @@ export default function Purchase() {
         <div className="card overflow-hidden">
           <DataTable onRow={(r) => api.get(`/purchase-orders/${r.id}`).then((x) => setOpen(x.data))}
             columns={[
-              { key: 'reference', label: 'Reference', mono: true },
-              { key: 'created_at', label: 'Date', render: (r) => r.created_at?.slice(0, 10) || '—' },
-              { key: 'vendor', label: 'Vendor', render: r => (
+              { key: 'reference', label: t('reference'), mono: true },
+              { key: 'created_at', label: t('date'), render: (r) => r.created_at?.slice(0, 10) || '—' },
+              { key: 'vendor', label: t('vendor'), render: r => (
                 <div className="flex items-center gap-2 font-medium text-ink-900">
                   <Avatar name={r.vendor} size="xs" /> {r.vendor}
                 </div>
               )},
-              { key: 'source', label: 'Source', render: (r) => r.source ? <span className="text-[10px] text-info bg-info-bg/50 px-1.5 py-0.5 rounded">auto · {r.source}</span> : '—' },
-              { key: 'total', label: 'Total', right: true, mono: true, render: (r) => money(r.total) },
-              { key: 'status', label: 'Status', render: (r) => <StatusChip status={r.status} /> },
+              { key: 'source', label: t('source'), render: (r) => r.source ? <span className="text-[10px] text-info bg-info-bg/50 px-1.5 py-0.5 rounded">auto · {r.source}</span> : '—' },
+              { key: 'total', label: t('totalLabel'), right: true, mono: true, render: (r) => money(r.total) },
+              { key: 'status', label: t('status'), render: (r) => <StatusChip status={r.status} /> },
             ]} rows={enrichedRows} />
         </div>
       ) : (

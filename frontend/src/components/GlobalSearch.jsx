@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
+import { useI18n } from '../i18n'
 
 const TYPE_CONFIG = {
   product:  { label: 'Product',   icon: '📦', color: 'bg-rose-100 text-burgundy-800', path: '/products' },
@@ -19,6 +20,7 @@ function useDebounce(value, delay) {
 }
 
 export default function GlobalSearch() {
+  const { t } = useI18n()
   const [query, setQuery]       = useState('')
   const [results, setResults]   = useState([])
   const [open, setOpen]         = useState(false)
@@ -127,7 +129,7 @@ export default function GlobalSearch() {
           onChange={e => { setQuery(e.target.value); setOpen(true) }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKey}
-          placeholder="Search products, orders… (Ctrl+/)"
+          placeholder={t('searchPlaceholder')}
           className="input pl-9 pr-9 py-2 text-sm w-full bg-paper-50 border-line/60 focus:bg-paper-0"
           autoComplete="off"
         />
@@ -142,7 +144,7 @@ export default function GlobalSearch() {
           {loading ? (
             <div className="px-4 py-6 flex items-center gap-3 text-ink-400 text-sm">
               <div className="w-4 h-4 border-2 border-rose-200 border-t-burgundy-800 rounded-full animate-spin" />
-              Searching…
+              {t('searching')}
             </div>
           ) : results.length === 0 ? (
             <div className="px-4 py-6 text-center text-ink-400 text-sm">

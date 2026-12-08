@@ -1,18 +1,24 @@
 import { useEffect, useState, useMemo } from 'react'
 import api, { money } from '../api'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, StatCard, Chip, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
 import { ExportButton } from '../components/ExportButton'
 
 const PDF_REPORTS = [
-  { key: 'executive', label: 'Executive Summary PDF' },
-  { key: 'inventory', label: 'Inventory Health PDF' },
-  { key: 'manufacturing', label: 'Manufacturing PDF' },
-  { key: 'procurement', label: 'Procurement PDF' },
+  { key: 'executive', labelKey: 'execPdf' },
+  { key: 'inventory', labelKey: 'invPdf' },
+  { key: 'manufacturing', labelKey: 'mfgPdf' },
+  { key: 'procurement', labelKey: 'procPdf' },
 ]
 
-const TABS = ['Sales', 'Inventory Aging', 'Purchase', 'Manufacturing']
+const TABS = [
+  { key: 'Sales', labelKey: 'tabSales' },
+  { key: 'Inventory Aging', labelKey: 'tabInventoryAging' },
+  { key: 'Purchase', labelKey: 'tabPurchase' },
+  { key: 'Manufacturing', labelKey: 'tabManufacturing' },
+]
 const RANGES = [
   { label: '7d', days: 7 },
   { label: '30d', days: 30 },
@@ -22,6 +28,7 @@ const RANGES = [
 
 export default function Reports() {
   const { toast } = useFeedback()
+  const { t } = useI18n()
   const [tab, setTab] = useState('Sales')
   const [downloading, setDownloading] = useState('')
   const [range, setRange] = useState(30)
@@ -170,13 +177,13 @@ export default function Reports() {
 
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Reports Center" subtitle="Business Intelligence & Analytics"
+      <PageHeader title={t('reportsTitle')} subtitle={t('reportsSub')}
         actions={<>
           <div className="flex flex-wrap gap-2">
             {PDF_REPORTS.map((r) => (
               <button
                 key={r.key}
-                className="btn-secondary text-xs py-1.5 px-3"
+                className="btn-secondary text-xs py-1.5 px-3 leading-snug"
                 disabled={downloading === r.key}
                 onClick={async () => {
                   setDownloading(r.key)
@@ -195,7 +202,7 @@ export default function Reports() {
                   }
                 }}
               >
-                {downloading === r.key ? 'Downloading…' : `📄 ${r.label}`}
+                {downloading === r.key ? t('downloading') : `📄 ${t(r.labelKey)}`}
               </button>
             ))}
           </div>
@@ -205,7 +212,7 @@ export default function Reports() {
                 className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
                   range === r.days ? 'bg-rose-100 text-burgundy-900 shadow-sm' : 'text-ink-500 hover:text-ink-900 hover:bg-paper-50'
                 }`}>
-                {r.label}
+                {r.label === 'All' ? t('all') : r.label}
               </button>
             ))}
           </div>
@@ -213,12 +220,12 @@ export default function Reports() {
 
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b border-line/60 pb-px overflow-x-auto no-scrollbar">
-        {TABS.map(t => (
-          <button key={t} onClick={() => setTab(t)}
+        {TABS.map(tb => (
+          <button key={tb.key} onClick={() => setTab(tb.key)}
             className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
-              tab === t ? 'border-burgundy-800 text-burgundy-800' : 'border-transparent text-ink-500 hover:text-ink-900 hover:border-line'
+              tab === tb.key ? 'border-burgundy-800 text-burgundy-800' : 'border-transparent text-ink-500 hover:text-ink-900 hover:border-line'
             }`}>
-            {t}
+            {t(tb.labelKey)}
           </button>
         ))}
       </div>
@@ -227,31 +234,31 @@ export default function Reports() {
       {tab === 'Sales' && (
         <div className="animate-fade-in">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            <StatCard label="Total Orders" value={salesData.kpis.orders} icon="🛍️" tone="brand" />
-            <StatCard label="Total Revenue" value={money(salesData.kpis.revenue)} icon="💰" tone="success" />
-            <StatCard label="Items Sold" value={salesData.kpis.items} icon="📦" tone="info" />
+            <StatCard label={t('totalOrdersLabel')} value={salesData.kpis.orders} icon="🛍️" tone="brand" />
+            <StatCard label={t('totalRevenue')} value={money(salesData.kpis.revenue)} icon="💰" tone="success" />
+            <StatCard label={t('itemsSoldLabel')} value={salesData.kpis.items} icon="📦" tone="info" />
           </div>
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Sales Line Items</span>
+              <span className="font-semibold text-ink-900">{t('salesLineItems')}</span>
               <ExportButton data={salesData.lines} filename={`Sales_Report_${range}d`} columns={[
-                { key: 'date', label: 'Date' }, { key: 'order', label: 'Order Ref' }, 
-                { key: 'customer', label: 'Customer' }, { key: 'product', label: 'Product' },
-                { key: 'qty', label: 'Quantity' }, { key: 'price', label: 'Unit Price' },
-                { key: 'total', label: 'Total Value' }, { key: 'status', label: 'Status' }
+                { key: 'date', label: t('date') }, { key: 'order', label: t('orderIdCol') }, 
+                { key: 'customer', label: t('customer') }, { key: 'product', label: t('product') },
+                { key: 'qty', label: t('quantity') }, { key: 'price', label: t('price') },
+                { key: 'total', label: t('totalLabel') }, { key: 'status', label: t('status') }
               ]} />
             </div>
             {salesData.lines.length > 0 ? (
               <DataTable rows={salesData.lines} columns={[
-                { key: 'date', label: 'Date' },
-                { key: 'order', label: 'Order', mono: true },
-                { key: 'customer', label: 'Customer' },
-                { key: 'product', label: 'Product' },
-                { key: 'qty', label: 'Qty', right: true, mono: true },
-                { key: 'total', label: 'Total', right: true, mono: true, render: r => money(r.total) },
-                { key: 'status', label: 'Status', render: r => <span className="text-[10px] uppercase tracking-wider">{r.status}</span> },
+                { key: 'date', label: t('date') },
+                { key: 'order', label: t('orderIdCol'), mono: true },
+                { key: 'customer', label: t('customer') },
+                { key: 'product', label: t('product') },
+                { key: 'qty', label: t('qty'), right: true, mono: true },
+                { key: 'total', label: t('totalLabel'), right: true, mono: true, render: r => money(r.total) },
+                { key: 'status', label: t('status'), render: r => <span className="text-[10px] uppercase tracking-wider">{t(r.status, r.status)}</span> },
               ]} />
-            ) : <EmptyState title="No sales in this period" type="sales" />}
+            ) : <EmptyState title={t('noSalesPeriod')} type="sales" />}
           </div>
         </div>
       )}
@@ -260,30 +267,30 @@ export default function Reports() {
       {tab === 'Purchase' && (
         <div className="animate-fade-in">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-            <StatCard label="Total POs" value={purchaseData.kpis.orders} icon="🚚" tone="brand" />
-            <StatCard label="Total Spend" value={money(purchaseData.kpis.spend)} icon="💸" tone="danger" />
+            <StatCard label={t('totalPosLabel')} value={purchaseData.kpis.orders} icon="🚚" tone="brand" />
+            <StatCard label={t('totalSpendLabel')} value={money(purchaseData.kpis.spend)} icon="💸" tone="danger" />
           </div>
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Procurement Line Items</span>
+              <span className="font-semibold text-ink-900">{t('procLineItems')}</span>
               <ExportButton data={purchaseData.lines} filename={`Purchase_Report_${range}d`} columns={[
-                { key: 'date', label: 'Date' }, { key: 'order', label: 'Order Ref' }, 
-                { key: 'vendor', label: 'Vendor' }, { key: 'product', label: 'Product' },
-                { key: 'qty', label: 'Quantity' }, { key: 'cost', label: 'Unit Cost' },
-                { key: 'total', label: 'Total Value' }, { key: 'status', label: 'Status' }
+                { key: 'date', label: t('date') }, { key: 'order', label: t('reference') }, 
+                { key: 'vendor', label: t('vendor') }, { key: 'product', label: t('product') },
+                { key: 'qty', label: t('quantity') }, { key: 'cost', label: t('unitCostLabel') },
+                { key: 'total', label: t('totalLabel') }, { key: 'status', label: t('status') }
               ]} />
             </div>
             {purchaseData.lines.length > 0 ? (
               <DataTable rows={purchaseData.lines} columns={[
-                { key: 'date', label: 'Date' },
-                { key: 'order', label: 'PO Ref', mono: true },
-                { key: 'vendor', label: 'Vendor' },
-                { key: 'product', label: 'Product' },
-                { key: 'qty', label: 'Qty', right: true, mono: true },
-                { key: 'total', label: 'Total', right: true, mono: true, render: r => money(r.total) },
-                { key: 'status', label: 'Status', render: r => <span className="text-[10px] uppercase tracking-wider">{r.status}</span> },
+                { key: 'date', label: t('date') },
+                { key: 'order', label: t('reference'), mono: true },
+                { key: 'vendor', label: t('vendor') },
+                { key: 'product', label: t('product') },
+                { key: 'qty', label: t('qty'), right: true, mono: true },
+                { key: 'total', label: t('totalLabel'), right: true, mono: true, render: r => money(r.total) },
+                { key: 'status', label: t('status'), render: r => <span className="text-[10px] uppercase tracking-wider">{t(r.status, r.status)}</span> },
               ]} />
-            ) : <EmptyState title="No purchases in this period" type="default" />}
+            ) : <EmptyState title={t('noPurchasesPeriod')} type="default" />}
           </div>
         </div>
       )}
@@ -292,28 +299,28 @@ export default function Reports() {
       {tab === 'Manufacturing' && (
         <div className="animate-fade-in">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-            <StatCard label="Work Orders" value={mfgData.kpis.orders} icon="⚙️" tone="brand" />
-            <StatCard label="Finished Goods Produced" value={mfgData.kpis.produced} icon="🏆" tone="success" />
+            <StatCard label={t('workOrdersLabel')} value={mfgData.kpis.orders} icon="⚙️" tone="brand" />
+            <StatCard label={t('finishedGoodsProduced')} value={mfgData.kpis.produced} icon="🏆" tone="success" />
           </div>
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex justify-between items-center">
-              <span className="font-semibold text-ink-900">Production Output</span>
+              <span className="font-semibold text-ink-900">{t('productionOutput')}</span>
               <ExportButton data={mfgData.lines} filename={`Mfg_Report_${range}d`} columns={[
-                { key: 'date', label: 'Date' }, { key: 'order', label: 'MO Ref' }, 
-                { key: 'product', label: 'Finished Product' }, { key: 'qty', label: 'Quantity' },
-                { key: 'assignee', label: 'Assignee' }, { key: 'status', label: 'Status' }
+                { key: 'date', label: t('date') }, { key: 'order', label: t('moRefCol') }, 
+                { key: 'product', label: t('finishedProduct') }, { key: 'qty', label: t('quantity') },
+                { key: 'assignee', label: t('assignee') }, { key: 'status', label: t('status') }
               ]} />
             </div>
             {mfgData.lines.length > 0 ? (
               <DataTable rows={mfgData.lines} columns={[
-                { key: 'date', label: 'Date' },
-                { key: 'order', label: 'MO Ref', mono: true },
-                { key: 'product', label: 'Product' },
-                { key: 'qty', label: 'Qty', right: true, mono: true },
-                { key: 'assignee', label: 'Assignee' },
-                { key: 'status', label: 'Status', render: r => <span className="text-[10px] uppercase tracking-wider">{r.status}</span> },
+                { key: 'date', label: t('date') },
+                { key: 'order', label: t('moRefCol'), mono: true },
+                { key: 'product', label: t('product') },
+                { key: 'qty', label: t('qty'), right: true, mono: true },
+                { key: 'assignee', label: t('assignee') },
+                { key: 'status', label: t('status'), render: r => <span className="text-[10px] uppercase tracking-wider">{t(r.status, r.status)}</span> },
               ]} />
-            ) : <EmptyState title="No production in this period" type="manufacturing" />}
+            ) : <EmptyState title={t('noProdPeriod')} type="manufacturing" />}
           </div>
         </div>
       )}
@@ -322,33 +329,33 @@ export default function Reports() {
       {tab === 'Inventory Aging' && (
         <div className="animate-fade-in">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            <StatCard label="Total Stocked Products" value={agingData.length} icon="🏭" tone="info" />
-            <StatCard label="Slow Moving Items (>90d)" value={agingData.filter(a => a.ageDays > 90).length} icon="🐌" tone="danger" />
-            <StatCard label="Value Tied in Slow Stock" value={money(agingData.filter(a => a.ageDays > 90).reduce((s, a) => s + a.value, 0))} icon="📉" tone="danger" />
+            <StatCard label={t('totalStockedProducts')} value={agingData.length} icon="🏭" tone="info" />
+            <StatCard label={t('slowMovingItems')} value={agingData.filter(a => a.ageDays > 90).length} icon="🐌" tone="danger" />
+            <StatCard label={t('valueSlowStock')} value={money(agingData.filter(a => a.ageDays > 90).reduce((s, a) => s + a.value, 0))} icon="📉" tone="danger" />
           </div>
           <div className="card overflow-hidden">
             <div className="px-4 py-3 bg-paper-50 border-b border-line flex items-center justify-between">
-              <span className="font-semibold text-ink-900">Inventory Aging Analysis</span>
+              <span className="font-semibold text-ink-900">{t('inventoryAgingAnalysis')}</span>
               <ExportButton data={agingData} filename="Inventory_Aging_Report" columns={[
-                { key: 'reference', label: 'Reference' }, { key: 'name', label: 'Product' },
-                { key: 'stock', label: 'Stock Qty' }, { key: 'value', label: 'Total Value' },
-                { key: 'ageDays', label: 'Days Since Move' }, { key: 'status', label: 'Status' }
+                { key: 'reference', label: t('reference') }, { key: 'name', label: t('product') },
+                { key: 'stock', label: t('stock') }, { key: 'value', label: t('valueLabel') },
+                { key: 'ageDays', label: t('ageDaysCol') }, { key: 'status', label: t('status') }
               ]} />
             </div>
             {agingData.length > 0 ? (
               <DataTable rows={agingData} columns={[
-                { key: 'reference', label: 'Ref', mono: true },
-                { key: 'name', label: 'Product', render: r => <span className="font-medium text-ink-900">{r.name}</span> },
-                { key: 'stock', label: 'Stock', right: true, mono: true },
-                { key: 'value', label: 'Value', right: true, mono: true, render: r => money(r.value) },
-                { key: 'ageDays', label: 'Age (Days)', right: true, mono: true, render: r => (
+                { key: 'reference', label: t('reference'), mono: true },
+                { key: 'name', label: t('product'), render: r => <span className="font-medium text-ink-900">{r.name}</span> },
+                { key: 'stock', label: t('stock'), right: true, mono: true },
+                { key: 'value', label: t('valueLabel'), right: true, mono: true, render: r => money(r.value) },
+                { key: 'ageDays', label: t('ageDaysCol'), right: true, mono: true, render: r => (
                   <span className={`font-semibold ${r.ageDays > 90 ? 'text-danger' : r.ageDays > 30 ? 'text-warning' : 'text-success'}`}>
                     {r.ageDays}d
                   </span>
                 )},
-                { key: 'status', label: 'Status', render: r => <Chip tone={r.tone}>{r.status}</Chip> }
+                { key: 'status', label: t('status'), render: r => <Chip tone={r.tone}>{r.status}</Chip> }
               ]} />
-            ) : <EmptyState title="No active inventory found" type="product" />}
+            ) : <EmptyState title={t('noActiveInventory')} type="product" />}
           </div>
         </div>
       )}

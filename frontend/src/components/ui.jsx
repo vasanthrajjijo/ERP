@@ -1,4 +1,5 @@
 import { STATUS_TONE } from '../api'
+import { useI18n } from '../i18n'
 
 /* ─── Chip / Badge ─── */
 export function Chip({ children, tone = 'neutral', className = '' }) {
@@ -18,7 +19,9 @@ export function Chip({ children, tone = 'neutral', className = '' }) {
 }
 
 export function StatusChip({ status }) {
-  return <Chip tone={STATUS_TONE[status] || 'neutral'}>{status}</Chip>
+  const i18n = useI18n()
+  const label = i18n ? i18n.t(status, status) : status
+  return <Chip tone={STATUS_TONE[status] || 'neutral'}>{label}</Chip>
 }
 
 export function Badge({ count, tone = 'danger' }) {
@@ -317,10 +320,13 @@ export function InfoRow({ label, value, mono = false }) {
 }
 
 /* ─── View Toggle ─── */
-export function ViewToggle({ view, setView, options = [['list', '☰ List'], ['kanban', '⊞ Board']] }) {
+export function ViewToggle({ view, setView, options }) {
+  const i18n = useI18n()
+  const t = i18n ? i18n.t : (k, f) => f || k
+  const resolved = options || [['list', t('viewList', '☰ List')], ['kanban', t('viewBoard', '⊞ Board')]]
   return (
     <div className="flex rounded-full bg-paper-0 border border-line p-0.5 shadow-inner">
-      {options.map(([v, label]) => (
+      {resolved.map(([v, label]) => (
         <button key={v} onClick={() => setView(v)}
           className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
             view === v ? 'bg-burgundy-800 text-white shadow-sm' : 'text-ink-500 hover:text-ink-800'

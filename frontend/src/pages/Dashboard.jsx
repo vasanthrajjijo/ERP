@@ -71,6 +71,7 @@ function StatusBucket({ label, value, tone, onClick }) {
 /* ─── Module Section ─── */
 function ModuleSection({ title, buckets, onAll, tones, navBase }) {
   const navigate = useNavigate()
+  const { t } = useI18n()
   const [tab, setTab] = useState('all')
   const total = buckets.reduce((s, [, v]) => s + (v || 0), 0)
 
@@ -79,23 +80,23 @@ function ModuleSection({ title, buckets, onAll, tones, navBase }) {
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-3">
           <div className="eyebrow">{title}</div>
-          <div className="font-display text-sm text-ink-400">({total} total)</div>
+          <div className="font-display text-sm text-ink-400">({total} {t('total')})</div>
           <div className="flex rounded-full bg-paper-0 border border-line p-0.5">
-            {['all', 'my'].map(t => (
-              <button key={t} onClick={() => setTab(t)}
-                className={`px-3 py-0.5 rounded-full text-xs font-medium capitalize transition-all duration-200 ${tab === t ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:text-ink-800'}`}>
-                {t === 'all' ? 'All' : 'Mine'}
+            {['all', 'my'].map(k => (
+              <button key={k} onClick={() => setTab(k)}
+                className={`px-3 py-0.5 rounded-full text-xs font-medium transition-all duration-200 ${tab === k ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:text-ink-800'}`}>
+                {k === 'all' ? t('all') : t('mine')}
               </button>
             ))}
           </div>
         </div>
         <button className="text-xs text-burgundy-800 hover:underline font-medium" onClick={onAll}>
-          View all →
+          {t('viewAll')}
         </button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {buckets.map(([label, value, myValue], i) => (
-          <StatusBucket key={label} label={label} value={tab === 'all' ? value : (myValue ?? value)}
+          <StatusBucket key={label} label={t(label, label)} value={tab === 'all' ? value : (myValue ?? value)}
             tone={tones[i]} onClick={() => navigate(navBase)} />
         ))}
       </div>
@@ -141,8 +142,8 @@ export default function Dashboard() {
   const greeting = () => {
     const name = user?.name?.split(' ')[0] || 'there'
     const h = new Date().getHours()
-    const tod = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'
-    return `Good ${tod}, ${name}`
+    const key = h < 12 ? 'goodMorning' : h < 17 ? 'goodAfternoon' : 'goodEvening'
+    return `${t(key)}, ${name}`
   }
 
   useEffect(() => {
@@ -220,17 +221,17 @@ export default function Dashboard() {
                   }
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="font-display text-2xl text-ink-900 leading-none">Grade {health.grade}</div>
+                  <div className="font-display text-2xl text-ink-900 leading-none">{t('gradeLabel')} {health.grade}</div>
                   <div className="text-xs text-ink-400 mt-1">{t('overallScore')}</div>
                   <div className={`chip mt-2 ${health.overall_score >= 70 ? 'status-success' : health.overall_score >= 50 ? 'status-warning' : 'status-danger'}`}>
                     <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70"/>
-                    {health.overall_score >= 70 ? 'Healthy' : health.overall_score >= 50 ? 'Moderate' : 'Needs attention'}
+                    {health.overall_score >= 70 ? t('Healthy') : health.overall_score >= 50 ? t('Moderate') : t('needsAttention')}
                   </div>
                 </div>
               </div>
               <div className="space-y-2.5">
-                {[['Inventory', health.inventory_score], ['Sales', health.sales_score],
-                  ['Procurement', health.procurement_score], ['Manufacturing', health.manufacturing_score]].map(([l, v]) => (
+                {[[t('healthInventory'), health.inventory_score], [t('healthSales'), health.sales_score],
+                  [t('healthProcurement'), health.procurement_score], [t('healthManufacturing'), health.manufacturing_score]].map(([l, v]) => (
                   <div key={l}>
                     <div className="flex justify-between text-xs text-ink-500 mb-1"><span>{l}</span><span className="font-semibold">{v}%</span></div>
                     <ProgressBar value={v} max={100} tone={v >= 70 ? 'success' : v >= 50 ? 'warning' : 'danger'} />
@@ -263,7 +264,7 @@ export default function Dashboard() {
               )) : (
                 <div className="text-center py-6 text-ink-400 text-sm">
                   <div className="text-3xl mb-2">✨</div>
-                  No insights yet — <button className="text-burgundy-800 hover:underline" onClick={() => nav('/ai')}>generate from AI page</button>
+                  <button className="text-burgundy-800 hover:underline" onClick={() => nav('/ai')}>{t('noInsightsYet')}</button>
                 </div>
               )}
             </div>
@@ -279,7 +280,7 @@ export default function Dashboard() {
               <span className="text-lg">⚠️</span>
               <div className="eyebrow">{t('lowStockAlerts')}</div>
               {outOfStock > 0 && (
-                <span className="badge-danger">{outOfStock} out of stock</span>
+                <span className="badge-danger">{outOfStock} {t('outOfStockTag')}</span>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">

@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import api, { money } from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Field, Chip, Spinner, ViewToggle, Drawer, EmptyState, ProgressBar, Modal } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -251,6 +252,7 @@ function KanbanProducts({ rows, onEdit }) {
 // ─── Main Export ───
 export default function Products() {
   const { isCustomer } = useAuth()
+  const { t } = useI18n()
   const { toast } = useFeedback()
   const customerMode = isCustomer()
 
@@ -324,13 +326,13 @@ export default function Products() {
   return (
     <div className="animate-fade-in">
       <PageHeader
-        title={customerMode ? 'Shop Products' : 'Product Catalog'}
-        subtitle={customerMode ? 'Browse & order products' : 'Master Data'}
+        title={customerMode ? t('Shop Products') : t('productsTitle')}
+        subtitle={customerMode ? t('shopSub') : t('productsSub')}
         actions={<>
           {!customerMode && <ViewToggle view={view} setView={setView} />}
           {customerMode && (
-            <button className="btn-primary relative" onClick={() => setShowCart(true)}>
-              🛒 Cart
+            <button className="btn-primary relative leading-snug" onClick={() => setShowCart(true)}>
+              {t('cartBtn')}
               {cartCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-danger text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                   {cartCount}
@@ -339,8 +341,8 @@ export default function Products() {
             </button>
           )}
           {!customerMode && (
-            <button className="btn-primary" onClick={() => setEdit({ ...blank })}>
-              <span className="text-lg leading-none">+</span> New Product
+            <button className="btn-primary leading-snug" onClick={() => setEdit({ ...blank })}>
+              <span className="text-lg leading-none">+</span> {t('newProduct')}
             </button>
           )}
         </>} />
@@ -353,7 +355,7 @@ export default function Products() {
               className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-200 ${
                 category === c ? 'bg-burgundy-800 text-white shadow-sm' : 'bg-paper-50 text-ink-500 hover:bg-rose-100 hover:text-burgundy-900'
               }`}>
-              {c}
+              {c === 'All' ? t('all') : t(c, c)}
             </button>
           ))}
         </div>
@@ -361,7 +363,7 @@ export default function Products() {
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input type="text" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}
+          <input type="text" placeholder={t('searchProducts')} value={search} onChange={e => setSearch(e.target.value)}
             className="input pl-9 py-2 text-sm w-full bg-paper-50 border-transparent focus:bg-paper-0 focus:border-rose-300" />
         </div>
       </div>
@@ -369,7 +371,7 @@ export default function Products() {
       {/* Customer mode: card grid */}
       {customerMode ? (
         filtered.length === 0
-          ? <EmptyState title="No products found" type="product" />
+          ? <EmptyState title={t('noProductsFound')} type="product" />
           : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {filtered.map(r => (
@@ -392,14 +394,14 @@ export default function Products() {
                     <ProductImage src={r.photo || getProductImage(r.name, null, r.id)} alt={r.name} className="w-full h-full" />
                   </div>
                 )},
-                { key: 'reference', label: 'Reference', mono: true },
-                { key: 'name', label: 'Product', render: r => <span className="font-medium text-ink-900">{r.name}</span> },
-                { key: 'sales_price', label: 'Price', right: true, render: r => <span className="font-semibold text-burgundy-800">{money(r.sales_price)}</span> },
-                { key: 'on_hand_qty', label: 'On Hand', right: true, mono: true },
-                { key: 'free_to_use_qty', label: 'Free to Use', right: true, mono: true,
+                { key: 'reference', label: t('reference'), mono: true },
+                { key: 'name', label: t('product'), render: r => <span className="font-medium text-ink-900">{r.name}</span> },
+                { key: 'sales_price', label: t('price'), right: true, render: r => <span className="font-semibold text-burgundy-800">{money(r.sales_price)}</span> },
+                { key: 'on_hand_qty', label: t('onHandLabel'), right: true, mono: true },
+                { key: 'free_to_use_qty', label: t('freeToUseLabel'), right: true, mono: true,
                   render: r => <span className={r.free_to_use_qty < 0 ? 'text-danger font-semibold bg-danger-bg px-1.5 py-0.5 rounded' : ''}>{r.free_to_use_qty}</span> },
-                { key: 'pod', label: 'Strategy', render: r => r.procure_on_demand ? <Chip tone="info">MTO</Chip> : <Chip tone="neutral">MTS</Chip> },
-                { key: 'procurement_type', label: 'Proc. Type', render: r => r.procurement_type ? <Chip tone="neutral">{r.procurement_type}</Chip> : '—' },
+                { key: 'pod', label: t('strategyCol'), render: r => r.procure_on_demand ? <Chip tone="info">MTO</Chip> : <Chip tone="neutral">MTS</Chip> },
+                { key: 'procurement_type', label: t('procTypeCol'), render: r => r.procurement_type ? <Chip tone="neutral">{r.procurement_type}</Chip> : '—' },
               ]} rows={filtered} />
           </div>
         ) : (
@@ -496,8 +498,8 @@ export default function Products() {
               </div>
 
               <div className="absolute bottom-0 left-0 right-0 p-4 bg-paper-0 border-t border-line flex justify-end gap-2">
-                <button className="btn-secondary" onClick={() => setEdit(null)}>Cancel</button>
-                <button className="btn-primary" onClick={save}>Save Product</button>
+                <button className="btn-secondary" onClick={() => setEdit(null)}>{t('cancel')}</button>
+                <button className="btn-primary" onClick={save}>{t('saveProduct')}</button>
               </div>
             </div>
           )}

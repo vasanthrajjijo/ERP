@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from 'react'
 import api from '../api'
+import { useI18n } from '../i18n'
 import { useFeedback } from '../components/FeedbackContext'
 import { PageHeader, Spinner, Avatar, Drawer, Field, EmptyState } from '../components/ui'
 import DataTable from '../components/DataTable'
@@ -8,6 +9,7 @@ const blankCustomer = { name: '', email: '', phone: '', address: '' }
 
 export default function Customers() {
   const { toast, confirm } = useFeedback()
+  const { t } = useI18n()
   const [rows, setRows] = useState(null)
   const [sales, setSales] = useState(null)
   const [edit, setEdit] = useState(null)
@@ -87,39 +89,39 @@ export default function Customers() {
 
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Customers" subtitle="CRM & Client Directory"
-        actions={<button className="btn-primary" onClick={() => setEdit({ ...blankCustomer })}>+ New Customer</button>} />
+      <PageHeader title={t('customersTitle')} subtitle={t('customersSub')}
+        actions={<button className="btn-primary leading-snug" onClick={() => setEdit({ ...blankCustomer })}>{t('newCustomer')}</button>} />
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 bg-paper-0 p-3 rounded-2xl border border-line shadow-sm">
         <div className="flex bg-paper-50 border border-line rounded-lg p-0.5">
-          <button onClick={() => setView('list')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${view === 'list' ? 'bg-white shadow-sm text-ink-900' : 'text-ink-500'}`}>List</button>
-          <button onClick={() => setView('grid')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${view === 'grid' ? 'bg-white shadow-sm text-ink-900' : 'text-ink-500'}`}>Grid</button>
+          <button onClick={() => setView('list')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${view === 'list' ? 'bg-white shadow-sm text-ink-900' : 'text-ink-500'}`}>{t('viewList')}</button>
+          <button onClick={() => setView('grid')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${view === 'grid' ? 'bg-white shadow-sm text-ink-900' : 'text-ink-500'}`}>{t('viewGrid')}</button>
         </div>
         <div className="relative w-full sm:w-64 shrink-0">
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input type="text" placeholder="Search customers…" value={search} onChange={e => setSearch(e.target.value)}
+          <input type="text" placeholder={t('searchCustomers')} value={search} onChange={e => setSearch(e.target.value)}
             className="input pl-9 py-2 text-sm w-full bg-paper-50 focus:bg-paper-0" />
         </div>
       </div>
 
       {enrichedRows.length === 0 ? (
-        <EmptyState title="No customers found" type="default" />
+        <EmptyState title={t('noCustomersFound')} type="default" />
       ) : view === 'list' ? (
         <div className="card overflow-hidden">
           <DataTable onRow={r => setEdit(r)}
             columns={[
-              { key: 'name', label: 'Customer', render: r => (
+              { key: 'name', label: t('customer'), render: r => (
                 <div className="flex items-center gap-3">
                   <Avatar name={r.name} size="sm" />
                   <span className="font-semibold text-ink-900">{r.name}</span>
                 </div>
               )},
-              { key: 'email', label: 'Email', render: r => r.email || '—' },
-              { key: 'phone', label: 'Phone', render: r => r.phone || '—' },
-              { key: 'orders', label: 'Orders', right: true, mono: true },
-              { key: 'total_spent', label: 'Total Spent', right: true, mono: true, render: r => `₹${r.total_spent.toLocaleString('en-IN')}` },
+              { key: 'email', label: t('email'), render: r => r.email || '—' },
+              { key: 'phone', label: t('phone'), render: r => r.phone || '—' },
+              { key: 'orders', label: t('ordersCol'), right: true, mono: true },
+              { key: 'total_spent', label: t('totalSpentCol'), right: true, mono: true, render: r => `₹${r.total_spent.toLocaleString('en-IN')}` },
             ]} rows={enrichedRows} />
         </div>
       ) : (
@@ -129,13 +131,13 @@ export default function Customers() {
               <div className="flex items-start justify-between mb-4">
                 <Avatar name={r.name} size="md" />
                 <div className="bg-rose-50 text-burgundy-900 px-2 py-1 rounded text-xs font-mono font-semibold">
-                  {r.orders} orders
+                  {r.orders} {t('ordersCountSuffix')}
                 </div>
               </div>
               <div className="font-semibold text-ink-900 text-lg mb-1 group-hover:text-burgundy-800 transition-colors truncate">{r.name}</div>
-              <div className="text-xs text-ink-500 mb-4 truncate">{r.email || 'No email provided'}</div>
+              <div className="text-xs text-ink-500 mb-4 truncate">{r.email || t('noEmailProvided')}</div>
               <div className="pt-3 border-t border-line/40 flex justify-between items-end">
-                <span className="text-[10px] text-ink-400 uppercase tracking-widest font-bold">Total Spent</span>
+                <span className="text-[10px] text-ink-400 uppercase tracking-widest font-bold">{t('totalSpentCol')}</span>
                 <span className="font-mono font-bold text-ink-900">₹{r.total_spent.toLocaleString('en-IN')}</span>
               </div>
             </div>
@@ -143,7 +145,7 @@ export default function Customers() {
         </div>
       )}
 
-      <Drawer open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit Customer' : 'New Customer'} width="max-w-md">
+      <Drawer open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? t('editCustomer') : t('newCustomer')} width="max-w-md">
         {edit && (
           <div className="flex flex-col h-full space-y-5 pb-20">
             <div className="flex items-center justify-center py-6 bg-paper-50 rounded-xl border border-line">

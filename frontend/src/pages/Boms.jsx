@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api'
+import { useI18n } from '../i18n'
 import { PageHeader, Spinner, Field, Modal } from '../components/ui'
 import DataTable from '../components/DataTable'
 
 export default function Boms() {
+  const { t } = useI18n()
   const [rows, setRows] = useState(null)
   const [open, setOpen] = useState(null)
   const [creating, setCreating] = useState(false)
@@ -13,14 +15,14 @@ export default function Boms() {
   if (!rows) return <Spinner />
   return (
     <div>
-      <PageHeader title="Bills of Materials" subtitle="Manufacturing recipes"
-        actions={<button className="btn-primary" onClick={() => setCreating(true)}>New BoM</button>} />
+      <PageHeader title={t('bomsTitle')} subtitle={t('bomsSub')}
+        actions={<button className="btn-primary leading-snug" onClick={() => setCreating(true)}>{t('newBom')}</button>} />
       <DataTable onRow={(r) => setOpen(r)}
         columns={[
-          { key: 'reference', label: 'Reference', mono: true },
-          { key: 'finished_product', label: 'Finished Product' },
-          { key: 'quantity', label: 'Quantity', right: true, mono: true },
-          { key: 'unit', label: 'Unit', render: () => 'Units' },
+          { key: 'reference', label: t('reference'), mono: true },
+          { key: 'finished_product', label: t('finishedProduct') },
+          { key: 'quantity', label: t('quantity'), right: true, mono: true },
+          { key: 'unit', label: t('unit'), render: () => t('units') },
         ]} rows={rows} />
       {creating && <CreateBom onClose={() => setCreating(false)} onDone={() => { setCreating(false); load() }} />}
       {open && <ViewBom bom={open} onClose={() => setOpen(null)} />}
@@ -30,6 +32,7 @@ export default function Boms() {
 
 function ViewBom({ bom, onClose }) {
   const navigate = useNavigate()
+  const { t } = useI18n()
   return (
     <Modal title={`${bom.reference} · ${bom.finished_product}`} onClose={onClose}>
       <div className="flex justify-end mb-4">
@@ -39,35 +42,35 @@ function ViewBom({ bom, onClose }) {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3 text-sm mb-5 p-4 bg-paper-50 rounded-xl">
-        <div><div className="text-ink-400 text-xs mb-0.5">Finished Product</div>{bom.finished_product}</div>
-        <div><div className="text-ink-400 text-xs mb-0.5">Yield Quantity</div><span className="mono">{bom.quantity}</span> Units</div>
+        <div><div className="text-ink-400 text-xs mb-0.5">{t('finishedProduct')}</div>{bom.finished_product}</div>
+        <div><div className="text-ink-400 text-xs mb-0.5">{t('yieldQty')}</div><span className="mono">{bom.quantity}</span> {t('units')}</div>
       </div>
 
-      <div className="eyebrow mb-2">Components</div>
+      <div className="eyebrow mb-2">{t('componentsTitle')}</div>
       <table className="w-full text-sm mb-5">
         <thead><tr className="text-ink-500 text-xs border-b border-line">
-          <th className="text-left py-2">Component</th>
-          <th className="text-right">Quantity</th>
-          <th className="text-right">Unit</th>
+          <th className="text-left py-2">{t('componentCol')}</th>
+          <th className="text-right">{t('quantity')}</th>
+          <th className="text-right">{t('unit')}</th>
         </tr></thead>
         <tbody>
           {bom.components.map((c) => (
             <tr key={c.id} className="border-b border-line/50">
               <td className="py-1.5">{c.component}</td>
               <td className="text-right mono">{c.quantity}</td>
-              <td className="text-right text-ink-400 text-xs">Units</td>
+              <td className="text-right text-ink-400 text-xs">{t('units')}</td>
             </tr>
           ))}
-          {bom.components.length === 0 && <tr><td colSpan={3} className="py-4 text-center text-ink-300 text-sm">No components</td></tr>}
+          {bom.components.length === 0 && <tr><td colSpan={3} className="py-4 text-center text-ink-300 text-sm">{t('noComponents')}</td></tr>}
         </tbody>
       </table>
 
-      <div className="eyebrow mb-2">Operations</div>
+      <div className="eyebrow mb-2">{t('operationsTitle')}</div>
       <table className="w-full text-sm">
         <thead><tr className="text-ink-500 text-xs border-b border-line">
-          <th className="text-left py-2">Operation</th>
-          <th>Work Center</th>
-          <th className="text-right">Duration (min)</th>
+          <th className="text-left py-2">{t('operationCol')}</th>
+          <th>{t('workCenterCol')}</th>
+          <th className="text-right">{t('durationMinCol')}</th>
         </tr></thead>
         <tbody>
           {bom.operations.map((o) => (
@@ -85,6 +88,7 @@ function ViewBom({ bom, onClose }) {
 }
 
 function CreateBom({ onClose, onDone }) {
+  const { t } = useI18n()
   const [products, setProducts] = useState([])
   const [wcs, setWcs] = useState([])
   const [form, setForm] = useState({ finished_product_id: '', quantity: 1, components: [], operations: [] })
@@ -130,8 +134,8 @@ function CreateBom({ onClose, onDone }) {
           <input className="input w-24" type="number" value={o.duration_minutes} onChange={(e) => setO(i, 'duration_minutes', e.target.value)} /></div>)}
       </div>
       <div className="flex justify-end gap-2 mt-6">
-        <button className="btn-secondary" onClick={onClose}>Cancel</button>
-        <button className="btn-primary" onClick={save} disabled={!form.finished_product_id}>Save</button>
+        <button className="btn-secondary" onClick={onClose}>{t('cancel')}</button>
+        <button className="btn-primary" onClick={save} disabled={!form.finished_product_id}>{t('save')}</button>
       </div>
     </Modal>
   )

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 
 const COMMANDS = [
   // Navigation
@@ -46,6 +47,7 @@ function fuzzyMatch(str, query) {
 }
 
 export default function CommandPalette() {
+  const { t } = useI18n()
   const [open, setOpen]         = useState(false)
   const [query, setQuery]       = useState('')
   const [selected, setSelected] = useState(0)
@@ -123,7 +125,7 @@ export default function CommandPalette() {
             value={query}
             onChange={e => { setQuery(e.target.value); setSelected(0) }}
             onKeyDown={onKey}
-            placeholder="Search commands…"
+            placeholder={t('cmdPlaceholder')}
             className="flex-1 bg-transparent outline-none text-base text-ink-900 placeholder:text-ink-400"
           />
           <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded border border-line text-xs text-ink-400 font-mono">Esc</kbd>
@@ -132,11 +134,11 @@ export default function CommandPalette() {
         {/* Results */}
         <div className="max-h-[400px] overflow-y-auto py-2 scrollbar-thin">
           {flatFiltered.length === 0 ? (
-            <div className="text-center py-10 text-ink-400 text-sm">No commands found for "<span className="text-ink-700">{query}</span>"</div>
+            <div className="text-center py-10 text-ink-400 text-sm">{t('cmdEmpty')}</div>
           ) : (
             Object.entries(grouped).map(([group, cmds]) => (
               <div key={group}>
-                <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-300">{group}</div>
+                <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-300">{group === 'Navigate' ? t('cmdNavigate') : t('cmdActions')}</div>
                 {cmds.map(cmd => {
                   const idx = flatIdx++
                   const isSelected = idx === selected

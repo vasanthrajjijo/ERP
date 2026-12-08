@@ -436,12 +436,12 @@ export default function Manufacturing() {
         <div className="card overflow-hidden">
           <DataTable onRow={(r) => api.get(`/manufacturing-orders/${r.id}`).then((x) => setOpen(x.data))}
             columns={[
-              { key: 'reference', label: 'Reference', mono: true },
-              { key: 'created_at', label: 'Date', render: (r) => r.created_at?.slice(0, 10) || '—' },
-              { key: 'finished_product', label: 'Finished Product', render: r => <span className="font-medium text-ink-900">{r.finished_product}</span> },
-              { key: 'quantity', label: 'Qty', right: true, mono: true, render: r => <span className="font-bold">×{r.quantity}</span> },
-              { key: 'source', label: 'Source', render: (r) => r.source ? <span className="text-[10px] text-info bg-info-bg/50 px-1.5 py-0.5 rounded">auto</span> : '—' },
-              { key: 'status', label: 'Status', render: (r) => <StatusChip status={r.status} /> },
+              { key: 'reference', label: t('reference'), mono: true },
+              { key: 'created_at', label: t('date'), render: (r) => r.created_at?.slice(0, 10) || '—' },
+              { key: 'finished_product', label: t('finishedProduct'), render: r => <span className="font-medium text-ink-900">{r.finished_product}</span> },
+              { key: 'quantity', label: t('qty'), right: true, mono: true, render: r => <span className="font-bold">×{r.quantity}</span> },
+              { key: 'source', label: t('source'), render: (r) => r.source ? <span className="text-[10px] text-info bg-info-bg/50 px-1.5 py-0.5 rounded">auto</span> : '—' },
+              { key: 'status', label: t('status'), render: (r) => <StatusChip status={r.status} /> },
             ]} rows={enrichedRows} />
         </div>
       ) : (

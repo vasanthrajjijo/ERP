@@ -31,12 +31,14 @@ function InsightCard({ title, icon, children, glow = false, action = null }) {
 }
 
 function AIChat() {
+  const { t } = useI18n()
   const [msgs, setMsgs] = useState([
-    { role: 'ai', text: 'Vanakkam! I am SVANA AI Co-Pilot. Ask me about raw material runout, artisan attendance, pending wages, QC defects, or production ETAs.' }
+    { role: 'ai', isGreeting: true }
   ])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const endRef = useRef(null)
+  const prompts = [t('aiPrompt1'), t('aiPrompt2'), t('aiPrompt3'), t('aiPrompt4')]
 
   const ask = async (text) => {
     const prompt = (text ?? input).trim()
@@ -66,14 +68,14 @@ function AIChat() {
           <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-success rounded-full border-2 border-burgundy-800" />
         </div>
         <div>
-          <div className="font-semibold text-sm">SVANA AI Co-Pilot</div>
-          <div className="text-[10px] text-rose-200 uppercase tracking-widest">Live ERP Data Connected</div>
+          <div className="font-semibold text-sm">{t('aiPageTitle')}</div>
+          <div className="text-[10px] text-rose-200 uppercase tracking-widest">{t('liveErpConnected')}</div>
         </div>
       </div>
 
       {/* Prompt chips */}
       <div className="px-3 py-2 bg-paper-50 border-b border-line flex flex-wrap gap-1.5">
-        {SUGGESTED_PROMPTS.map((p) => (
+        {prompts.map((p) => (
           <button
             key={p}
             type="button"
@@ -93,7 +95,7 @@ function AIChat() {
             <div className={`p-3 rounded-2xl text-sm max-w-[85%] whitespace-pre-line ${
               m.role === 'user' ? 'bg-burgundy-800 text-white rounded-tr-sm' : 'bg-white border border-line shadow-sm text-ink-900 rounded-tl-sm'
             }`}>
-              {m.text}
+              {m.isGreeting ? t('aiGreeting') : m.text}
             </div>
           </div>
         ))}
@@ -104,7 +106,7 @@ function AIChat() {
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); ask() }} className="p-4 bg-white border-t border-line rounded-b-2xl flex gap-2">
-        <input className="input flex-1 bg-paper-50" placeholder="Ask about stock, attendance, wages, or defects…"
+        <input className="input flex-1 bg-paper-50" placeholder={t('aiAskPlaceholder')}
           value={input} onChange={(e) => setInput(e.target.value)} />
         <button type="submit" className="btn-primary px-4" disabled={!input.trim() || sending}>↑</button>
       </form>
@@ -221,13 +223,13 @@ export default function AI() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-ink-500 text-[11px] uppercase tracking-wider border-b border-line/40">
-                    <th className="text-left py-2 pb-3">Material / Craft</th>
-                    <th className="text-right pb-3">EWMA/day</th>
-                    <th className="text-right pb-3">Lead</th>
-                    <th className="text-right pb-3">Free</th>
-                    <th className="text-right pb-3">Runout</th>
-                    <th className="text-right pb-3">Reorder Qty</th>
-                    <th className="text-right pb-3">Risk</th>
+                    <th className="text-left py-2 pb-3">{t('materialCraftCol')}</th>
+                    <th className="text-right pb-3">{t('ewmaDayCol')}</th>
+                    <th className="text-right pb-3">{t('leadTimeCol')}</th>
+                    <th className="text-right pb-3">{t('freeCol')}</th>
+                    <th className="text-right pb-3">{t('runoutCol')}</th>
+                    <th className="text-right pb-3">{t('reorderQtyCol')}</th>
+                    <th className="text-right pb-3">{t('riskCol')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -246,7 +248,7 @@ export default function AI() {
                       </td>
                       <td className="text-right font-mono font-bold text-burgundy-800">{f.recommended_reorder_qty || '—'}</td>
                       <td className="text-right">
-                        <Chip tone={SEV[f.severity]}>{f.severity === 'critical' ? '🔥 Critical' : f.severity === 'warning' ? '⚠️ Warning' : '✅ Safe'}</Chip>
+                        <Chip tone={SEV[f.severity]}>{f.severity === 'critical' ? `🔥 ${t('Critical')}` : f.severity === 'warning' ? `⚠️ ${t('Warning')}` : `✅ ${t('Safe')}`}</Chip>
                       </td>
                     </tr>
                   ))}
@@ -263,19 +265,19 @@ export default function AI() {
                   <div key={c.cluster} className="p-3.5 rounded-xl bg-paper-50 border border-line space-y-2">
                     <div className="flex justify-between items-center">
                       <span className="font-semibold text-sm text-ink-900">{c.cluster}</span>
-                      <Chip tone={c.utilization_pct >= 75 ? 'success' : 'warning'}>{c.utilization_pct}% active</Chip>
+                      <Chip tone={c.utilization_pct >= 75 ? 'success' : 'warning'}>{c.utilization_pct}% {t('activeLabel')}</Chip>
                     </div>
                     <ProgressBar value={c.utilization_pct} max={100} tone={c.utilization_pct >= 75 ? 'success' : 'warning'} />
                     <div className="flex justify-between text-xs text-ink-500">
-                      <span>{c.present_today}/{c.active_artisans} present · {c.units_14d} units (14d)</span>
-                      <span className="font-mono font-semibold text-burgundy-800">{money(c.pending_wages)} due</span>
+                      <span>{c.present_today}/{c.active_artisans} {t('presentLabel')} · {c.units_14d} {t('units14d')}</span>
+                      <span className="font-mono font-semibold text-burgundy-800">{money(c.pending_wages)} {t('dueLabel')}</span>
                     </div>
                   </div>
                 ))}
               </div>
               {artisanAi.mentoring_alerts?.length > 0 && (
                 <div className="pt-3 border-t border-line/60 space-y-2">
-                  <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider">Skill-Mentoring Alerts</div>
+                  <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider">{t('mentoringAlertsTitle')}</div>
                   {artisanAi.mentoring_alerts.map((m) => (
                     <div key={m.artisan_id} className="p-3 rounded-xl bg-warning-bg/60 border border-warning/20 text-xs text-ink-800">
                       <span className="font-semibold">{m.artisan}:</span> {m.recommendation}
@@ -287,7 +289,7 @@ export default function AI() {
               {artisanAi.rebalance_recommendations?.length > 0 && (
                 <div className="pt-3 mt-3 border-t border-line/60 space-y-2">
                   <div className="text-[10px] uppercase font-bold text-burgundy-800 tracking-wider">
-                    Smart Cluster Rebalance Recommendations
+                    {t('rebalanceTitle')}
                   </div>
                   {artisanAi.rebalance_recommendations.map((rec) => (
                     <div
@@ -300,7 +302,7 @@ export default function AI() {
                         </div>
                         <div className="text-ink-600">{rec.reason}</div>
                         <div className="text-[11px] text-emerald-700 font-medium">
-                          Optimal Target: {rec.target_work_center} ({rec.skill_match})
+                          {t('optimalTarget')}: {rec.target_work_center} ({rec.skill_match})
                         </div>
                       </div>
                       {canMfgEdit && (
@@ -359,13 +361,13 @@ export default function AI() {
                   </div>
                 )) : (
                   <div className="text-center py-6 text-success text-sm bg-success-bg/50 rounded-xl border border-success/20">
-                    ✅ No active risks detected in production.
+                    ✅ {t('noProductionRisks')}
                   </div>
                 )}
 
                 {artisanAi?.mo_eta_predictions?.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-line/50">
-                    <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider mb-2">Predicted Batch ETAs</div>
+                    <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider mb-2">{t('predictedEtasTitle')}</div>
                     <div className="space-y-1.5">
                       {artisanAi.mo_eta_predictions.map((e) => (
                         <div key={e.mo} className="flex justify-between text-xs items-center">
@@ -379,7 +381,7 @@ export default function AI() {
 
                 {mfg?.bottlenecks?.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-line/50">
-                    <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider mb-3">Detected Bottlenecks</div>
+                    <div className="text-[10px] uppercase font-bold text-ink-500 tracking-wider mb-3">{t('bottlenecksTitle')}</div>
                     <div className="space-y-2">
                       {mfg.bottlenecks.map((b, i) => (
                         <div key={i} className="flex justify-between text-sm items-center">

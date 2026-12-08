@@ -569,9 +569,9 @@ export default function Artisans() {
                 onRow={(r) => canEdit && setArtModal({ ...r, work_center_id: r.work_center_id || '' })}
                 rows={filteredArtisans}
                 columns={[
-                  { key: 'code', label: 'Code', mono: true },
+                  { key: 'code', label: t('reference'), mono: true },
                   {
-                    key: 'name', label: 'Artisan', render: (r) => (
+                    key: 'name', label: t('artisanNameCol'), render: (r) => (
                       <div className="flex items-center gap-2.5">
                         <Avatar name={r.name} size="xs" />
                         <div>
@@ -581,11 +581,11 @@ export default function Artisans() {
                       </div>
                     ),
                   },
-                  { key: 'village_cluster', label: 'Village Cluster' },
-                  { key: 'primary_skill', label: 'Skill', render: (r) => <Chip tone="info">{r.primary_skill}</Chip> },
-                  { key: 'wage_model', label: 'Wage Model' },
-                  { key: 'daily_rate', label: 'Daily / Piece', right: true, mono: true, render: (r) => `${money(r.daily_rate)} / ${money(r.piece_rate_default)}` },
-                  { key: 'status', label: 'Status', render: (r) => <Chip tone={r.status === 'Active' ? 'success' : 'neutral'}>{r.status}</Chip> },
+                  { key: 'village_cluster', label: t('villageClusterCol') },
+                  { key: 'primary_skill', label: t('primarySkillCol'), render: (r) => <Chip tone="info">{r.primary_skill}</Chip> },
+                  { key: 'wage_model', label: t('methodLabel') },
+                  { key: 'daily_rate', label: t('rateCol'), right: true, mono: true, render: (r) => `${money(r.daily_rate)} / ${money(r.piece_rate_default)}` },
+                  { key: 'status', label: t('status'), render: (r) => <Chip tone={r.status === 'Active' ? 'success' : 'neutral'}>{t(r.status, r.status)}</Chip> },
                 ]}
               />
             ) : <EmptyState title="No artisans in this cluster" type="default" />}
@@ -722,15 +722,15 @@ export default function Artisans() {
               <DataTable
                 rows={payouts}
                 columns={[
-                  { key: 'reference', label: 'Payout Ref', mono: true },
-                  { key: 'artisan', label: 'Artisan', render: (r) => <div><div className="font-medium text-ink-900">{r.artisan}</div><div className="text-[11px] text-ink-400">{r.village_cluster}</div></div> },
-                  { key: 'days_worked', label: 'Days', right: true, mono: true },
-                  { key: 'units_produced', label: 'Units', right: true, mono: true },
-                  { key: 'base_wage', label: 'Base', right: true, mono: true, render: (r) => money(r.base_wage) },
-                  { key: 'piece_earnings', label: 'Piece', right: true, mono: true, render: (r) => money(r.piece_earnings) },
-                  { key: 'defect_deduction', label: 'Deduction', right: true, mono: true, render: (r) => <span className="text-danger">{r.defect_deduction > 0 ? `-${money(r.defect_deduction)}` : '—'}</span> },
-                  { key: 'net_payable', label: 'Net Payable', right: true, mono: true, render: (r) => <span className="font-bold text-burgundy-800">{money(r.net_payable)}</span> },
-                  { key: 'status', label: 'Status', render: (r) => <Chip tone={PAY_TONE[r.status] || 'neutral'}>{r.status}</Chip> },
+                  { key: 'reference', label: t('reference'), mono: true },
+                  { key: 'artisan', label: t('artisanNameCol'), render: (r) => <div><div className="font-medium text-ink-900">{r.artisan}</div><div className="text-[11px] text-ink-400">{r.village_cluster}</div></div> },
+                  { key: 'days_worked', label: t('date'), right: true, mono: true },
+                  { key: 'units_produced', label: t('units'), right: true, mono: true },
+                  { key: 'base_wage', label: t('grossWageCol'), right: true, mono: true, render: (r) => money(r.base_wage) },
+                  { key: 'piece_earnings', label: t('outputCol'), right: true, mono: true, render: (r) => money(r.piece_earnings) },
+                  { key: 'defect_deduction', label: t('defectDeductCol'), right: true, mono: true, render: (r) => <span className="text-danger">{r.defect_deduction > 0 ? `-${money(r.defect_deduction)}` : '—'}</span> },
+                  { key: 'net_payable', label: t('netPayoutCol'), right: true, mono: true, render: (r) => <span className="font-bold text-burgundy-800">{money(r.net_payable)}</span> },
+                  { key: 'status', label: t('status'), render: (r) => <Chip tone={PAY_TONE[r.status] || 'neutral'}>{t(r.status, r.status)}</Chip> },
                   {
                     key: 'actions', label: '', right: true, render: (r) => (
                       <div className="flex justify-end gap-2 whitespace-nowrap">
@@ -757,21 +757,21 @@ export default function Artisans() {
               <DataTable
                 rows={displayWorkLogs}
                 columns={[
-                  { key: 'work_date', label: 'Date' },
+                  { key: 'work_date', label: t('date') },
                   {
-                    key: 'artisan', label: 'Artisan', render: (r) => (
+                    key: 'artisan', label: t('artisanNameCol'), render: (r) => (
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-ink-900">{r.artisan}</span>
                         {r.queuedOffline && <Chip tone="warning" className="text-[10px]">{t('queuedOffline')}</Chip>}
                       </div>
                     ),
                   },
-                  { key: 'mo_reference', label: 'MO Ref', mono: true },
-                  { key: 'product', label: 'Craft Product' },
-                  { key: 'operation', label: 'Stage', render: (r) => r.operation || 'General' },
-                  { key: 'units_completed', label: 'Units', right: true, mono: true },
-                  { key: 'defective_units', label: 'Defects', right: true, mono: true },
-                  { key: 'gross_piece_earnings', label: 'Piece Value', right: true, mono: true, render: (r) => money(r.gross_piece_earnings) },
+                  { key: 'mo_reference', label: t('moRefCol'), mono: true },
+                  { key: 'product', label: t('craftItemCol') },
+                  { key: 'operation', label: t('operationCol'), render: (r) => r.operation || 'General' },
+                  { key: 'units_completed', label: t('units'), right: true, mono: true },
+                  { key: 'defective_units', label: t('defectsLabel'), right: true, mono: true },
+                  { key: 'gross_piece_earnings', label: t('grossWageCol'), right: true, mono: true, render: (r) => money(r.gross_piece_earnings) },
                 ]}
               />
             ) : <EmptyState title="No craft work logs recorded" type="manufacturing" />}

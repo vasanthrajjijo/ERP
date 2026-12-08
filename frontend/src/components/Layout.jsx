@@ -187,7 +187,7 @@ export default function Layout({ children }) {
         <div className="relative z-10 text-rose-300 text-[10px] tracking-[0.22em] uppercase mt-1 font-medium">{t('subBrand')}</div>
         <div className="relative z-10 mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-rose-300/80 text-[9px] font-semibold tracking-wider uppercase">
           <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse-soft" />
-          Cluster Network
+          {t('clusterNetwork')}
         </div>
       </div>
 
@@ -196,7 +196,7 @@ export default function Layout({ children }) {
         {NAV_SECTIONS.map(section => (
           <div key={section.label}>
             <div className="px-3 py-1 text-[9px] font-bold tracking-[0.18em] uppercase text-rose-400/50 mb-1">
-              {section.label}
+              {t(section.label)}
             </div>
             <div className="space-y-0.5">
               {section.items.map(item => (
@@ -218,7 +218,7 @@ export default function Layout({ children }) {
           className="w-full flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-burgundy-700/40 transition text-left"
         >
           <span className="text-base">{dark ? '☀️' : '🌙'}</span>
-          <span className="text-rose-300/70 text-xs">{dark ? 'Light mode' : 'Dark mode'}</span>
+          <span className="text-rose-300/70 text-xs">{dark ? t('lightMode') : t('darkMode')}</span>
         </button>
 
         <div
@@ -243,7 +243,7 @@ export default function Layout({ children }) {
             type="button"
             onClick={e => { e.stopPropagation(); logout(); nav('/login') }}
             className="shrink-0 text-rose-400/50 hover:text-rose-200 transition p-1"
-            title="Logout"
+            title={t('logout')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
@@ -382,7 +382,7 @@ export default function Layout({ children }) {
                 id="topbar-profile-btn"
                 onClick={() => nav('/profile')}
                 className="flex items-center gap-2 hover:bg-paper-50 dark:hover:bg-dark-700 p-1 md:pr-3 rounded-full transition-all border border-transparent hover:border-line dark:hover:border-dark-500 shrink-0"
-                title="My Profile"
+                title={t('myProfile')}
               >
                 <div className="w-8 h-8 rounded-full overflow-hidden bg-rose-200 text-burgundy-800 grid place-items-center font-display font-semibold ring-2 ring-offset-1 ring-transparent hover:ring-rose-300 transition-all shrink-0">
                   {user?.photo
@@ -395,7 +395,7 @@ export default function Layout({ children }) {
               <button
                 onClick={() => { logout(); nav('/login') }}
                 className="w-9 h-9 flex items-center justify-center rounded-full text-ink-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-dark-700 transition-all border border-transparent hover:border-rose-100 dark:hover:border-dark-500 shrink-0"
-                title="Logout"
+                title={t('logout')}
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>

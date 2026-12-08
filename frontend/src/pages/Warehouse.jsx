@@ -59,19 +59,19 @@ export default function Warehouse() {
                       className="w-full h-full object-cover" />
                   </div>
                 )},
-                { key: 'reference', label: 'Reference', mono: true },
-                { key: 'name', label: 'Product', render: r => <span className="font-medium text-ink-900">{r.name}</span> },
-                { key: 'on_hand_qty', label: 'On Hand', right: true, mono: true, render: r => (
+                { key: 'reference', label: t('reference'), mono: true },
+                { key: 'name', label: t('product'), render: r => <span className="font-medium text-ink-900">{r.name}</span> },
+                { key: 'on_hand_qty', label: t('onHandLabel'), right: true, mono: true, render: r => (
                   <span className={`font-bold ${r.on_hand_qty === 0 ? 'text-danger' : 'text-ink-900'}`}>{r.on_hand_qty}</span>
                 )},
-                { key: 'free_to_use_qty', label: 'Free to Use', right: true, mono: true, render: r => (
+                { key: 'free_to_use_qty', label: t('freeToUseLabel'), right: true, mono: true, render: r => (
                   <span className={r.free_to_use_qty < 0 ? 'text-danger' : 'text-success'}>{r.free_to_use_qty}</span>
                 )},
                 { key: 'action', label: '', right: true, render: r => (
                   <button className="btn-secondary py-1 px-2 text-xs leading-snug" onClick={() => { setAdjust(r); setNewQty(r.on_hand_qty) }}>{t('adjustBtn')}</button>
                 )}
               ]} />
-            ) : <EmptyState title="No products in warehouse" type="product" />}
+            ) : <EmptyState title={t('noProductsFound')} type="product" />}
           </div>
         </div>
 
@@ -127,8 +127,8 @@ export default function Warehouse() {
             )}
 
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-paper-0 border-t border-line flex justify-end gap-2">
-              <button className="btn-secondary" onClick={() => setAdjust(null)}>Cancel</button>
-              <button className="btn-primary" onClick={submitAdjustment} disabled={newQty === '' || Number(newQty) === adjust.on_hand_qty}>Confirm Adjustment</button>
+              <button className="btn-secondary" onClick={() => setAdjust(null)}>{t('cancel')}</button>
+              <button className="btn-primary" onClick={submitAdjustment} disabled={newQty === '' || Number(newQty) === adjust.on_hand_qty}>{t('save')}</button>
             </div>
           </div>
         )}

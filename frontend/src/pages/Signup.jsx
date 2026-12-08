@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 
 function PasswordInput({ value, onChange, placeholder = 'Password' }) {
   const [show, setShow] = useState(false)
@@ -37,6 +38,7 @@ function PasswordInput({ value, onChange, placeholder = 'Password' }) {
 }
 
 export default function Signup() {
+  const { t, lang, setLang } = useI18n()
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [err, setErr] = useState('')
   const [doneMsg, setDoneMsg] = useState('')
@@ -76,26 +78,36 @@ export default function Signup() {
       {/* Brand panel */}
       <div className="bg-burgundy-800 text-white p-12 hidden md:flex flex-col justify-between">
         <div className="font-display text-4xl leading-none">
-          SVANA ERP
+          {t('brand')}
           <div className="text-rose-300 text-xs tracking-[0.22em] uppercase mt-2">
-            AI-Powered ERP for Village-Level Artisan Clusters
+            {t('heroKicker')}
           </div>
         </div>
         <div>
-          <div className="eyebrow text-rose-300 mb-3">Get Started</div>
-          <h1 className="font-display text-5xl leading-tight">Join SVANA<br />Cluster ERP.</h1>
+          <div className="eyebrow text-rose-300 mb-3">{t('getStarted')}</div>
+          <h1 className="font-display text-5xl leading-tight">{t('joinTitle')}</h1>
           <p className="text-rose-200/80 mt-4 max-w-sm">
-            Designed for village craft ecosystems &amp; Kottravai clusters. Your account will be activated by a system administrator.
+            {t('signupSubtitle')}
           </p>
         </div>
-        <div className="text-rose-300/60 text-xs">Developed by ANAS, VASANTHRAJ, SRISAANTH &amp; NITIN</div>
+        <div className="text-rose-300/60 text-xs">{t('devBy')}</div>
       </div>
 
       {/* Form */}
       <div className="flex items-center justify-center p-8 bg-paper-50">
         <form onSubmit={submit} className="w-full max-w-sm">
-          <h2 className="font-display text-3xl mb-1">Create account</h2>
-          <p className="text-ink-400 text-sm mb-8">Enter your details to get started</p>
+          <div className="flex justify-end mb-4">
+            <div className="flex bg-paper-0 border border-line rounded-full p-0.5 text-[11px] font-semibold">
+              {[['en', 'EN'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, lbl]) => (
+                <button key={code} type="button" onClick={() => setLang(code)}
+                  className={`px-2 py-0.5 rounded-full transition-all ${lang === code ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:text-ink-900'}`}>
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+          <h2 className="font-display text-3xl mb-1">{t('createAccountTitle')}</h2>
+          <p className="text-ink-400 text-sm mb-8">{t('createAccountSub')}</p>
 
           {err && <div className="mb-4 p-3 rounded-xl bg-danger-bg text-danger text-sm">{err}</div>}
           {doneMsg && (
@@ -108,34 +120,34 @@ export default function Signup() {
             </div>
           )}
 
-          <label className="label">Full Name</label>
-          <input className="input mb-4 w-full" value={form.name} onChange={set('name')} placeholder="Your full name" />
+          <label className="label">{t('fullName')}</label>
+          <input className="input mb-4 w-full" value={form.name} onChange={set('name')} placeholder={t('fullName')} />
 
-          <label className="label">Email Address</label>
+          <label className="label">{t('email')}</label>
           <input className="input mb-4 w-full" type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" />
 
-          <label className="label">Password</label>
+          <label className="label">{t('password')}</label>
           <div className="mb-4">
-            <PasswordInput value={form.password} onChange={set('password')} placeholder="Minimum 8 characters" />
+            <PasswordInput value={form.password} onChange={set('password')} placeholder={t('password')} />
           </div>
 
-          <label className="label">Confirm Password</label>
+          <label className="label">{t('confirmPwLabel')}</label>
           <div className="mb-6">
-            <PasswordInput value={form.confirm} onChange={set('confirm')} placeholder="Re-enter your password" />
+            <PasswordInput value={form.confirm} onChange={set('confirm')} placeholder={t('confirmPwLabel')} />
           </div>
 
           <button className="btn-primary w-full justify-center" disabled={busy}>
-            {busy ? 'Creating account…' : 'Create Account'}
+            {busy ? t('creatingAccount') : t('createAccountBtn')}
           </button>
 
           <p className="text-center text-sm text-ink-400 mt-5">
-            Already have an account?{' '}
+            {t('alreadyAccount')}{' '}
             <Link to="/login" className="text-burgundy-800 font-medium hover:underline">
-              Sign in
+              {t('signInLink')}
             </Link>
           </p>
           <p className="md:hidden text-center text-[11px] text-ink-400 mt-6">
-            Built by ANAS · VASANTHRAJ · SRISAANTH · NITIN
+            {t('builtBy')}
           </p>
         </form>
       </div>

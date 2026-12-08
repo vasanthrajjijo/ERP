@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 
 function PasswordInput({ value, onChange, placeholder = 'Password' }) {
   const [show, setShow] = useState(false)
@@ -88,6 +89,7 @@ const DEMO_ACCOUNTS = [
 
 export default function Login() {
   const { login } = useAuth()
+  const { t, lang, setLang } = useI18n()
   const nav = useNavigate()
   const [u, setU] = useState('adminuser')
   const [p, setP] = useState('Admin@123')
@@ -112,50 +114,60 @@ export default function Login() {
 
         {/* Brand */}
         <div className="relative z-10">
-          <div className="font-display text-5xl text-white leading-none tracking-tight">SVANA ERP</div>
+          <div className="font-display text-5xl text-white leading-none tracking-tight">{t('brand')}</div>
           <div className="text-rose-300 text-xs tracking-[0.22em] uppercase mt-2 font-medium">
-            Rural Artisan Cluster ERP · Village Craft &amp; Kottravai Ecosystem
+            {t('subBrand')}
           </div>
         </div>
 
         {/* Hero copy */}
         <div className="relative z-10">
           <div className="inline-block px-3 py-1 rounded-full bg-white/10 text-rose-300 text-[10px] tracking-[0.2em] uppercase font-semibold mb-5">
-            AI-Powered ERP for Village-Level Artisan Clusters
+            {t('heroKicker')}
           </div>
           <h1 className="font-display text-6xl text-white leading-[1.05]">
-            From<br />Village Craft<br />to Market.
+            {t('heroHeadline1')}<br />{t('heroHeadline2')}<br />{t('heroHeadline3')}
           </h1>
           <p className="text-rose-200/70 mt-5 max-w-xs text-[15px] leading-relaxed">
-            Orders, raw materials, artisan attendance, piece-rate wages, quality and AI insights — unified for rural clusters.
+            {t('heroTagline')}
           </p>
 
           {/* Feature pills */}
           <div className="flex flex-wrap gap-2 mt-8">
-            {['Artisan Wages', 'Cluster QC', 'EWMA AI', 'RBAC', 'Audit Trail'].map(t => (
-              <span key={t} className="px-3 py-1 rounded-full bg-white/10 text-rose-300/80 text-xs font-medium">
-                {t}
+            {['Artisan Wages', 'Cluster QC', 'EWMA AI', 'RBAC', 'Audit Trail'].map(p => (
+              <span key={p} className="px-3 py-1 rounded-full bg-white/10 text-rose-300/80 text-xs font-medium">
+                {p}
               </span>
             ))}
           </div>
         </div>
 
         <div className="relative z-10 text-rose-300/60 text-[11px]">
-          Developed by ANAS, VASANTHRAJ, SRISAANTH &amp; NITIN · 2026
+          {t('devBy')}
         </div>
       </div>
 
       {/* ── Sign-in panel ── */}
       <div className="flex items-center justify-center p-8 bg-paper-50 overflow-y-auto">
         <div className="w-full max-w-sm">
-          {/* Mobile brand */}
-          <div className="md:hidden mb-8">
-            <div className="font-display text-3xl text-burgundy-800">SVANA ERP</div>
-            <div className="text-ink-400 text-xs tracking-widest uppercase">Rural Artisan Cluster ERP</div>
+          {/* Language Switcher */}
+          <div className="flex items-center justify-between gap-2 mb-6">
+            <div className="md:hidden">
+              <div className="font-display text-2xl text-burgundy-800 leading-none">{t('brand')}</div>
+              <div className="text-ink-400 text-[10px] tracking-widest uppercase mt-0.5">{t('subBrand')}</div>
+            </div>
+            <div className="ml-auto flex bg-paper-0 border border-line rounded-full p-0.5 text-[11px] font-semibold">
+              {[['en', 'EN'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, lbl]) => (
+                <button key={code} type="button" onClick={() => setLang(code)}
+                  className={`px-2 py-0.5 rounded-full transition-all ${lang === code ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:text-ink-900'}`}>
+                  {lbl}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <h2 className="font-display text-3xl text-ink-900 mb-1">Welcome back</h2>
-          <p className="text-ink-400 text-sm mb-8">Sign in to your workspace</p>
+          <h2 className="font-display text-3xl text-ink-900 mb-1">{t('welcomeBack')}</h2>
+          <p className="text-ink-400 text-sm mb-8">{t('signInWorkspace')}</p>
 
           {err && (
             <div className="mb-4 px-4 py-2.5 rounded-xl bg-danger-bg text-danger text-sm text-center">
@@ -165,26 +177,26 @@ export default function Login() {
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="label">Login ID or Email</label>
+              <label className="label">{t('loginIdOrEmail')}</label>
               <input className="input w-full" value={u} onChange={e => setU(e.target.value)} autoFocus />
             </div>
             <div>
-              <label className="label">Password</label>
-              <PasswordInput value={p} onChange={e => setP(e.target.value)} />
+              <label className="label">{t('password')}</label>
+              <PasswordInput value={p} onChange={e => setP(e.target.value)} placeholder={t('password')} />
             </div>
             <button className="btn-primary w-full justify-center mt-2" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign In'}
+              {busy ? t('signingIn') : t('signInBtn')}
             </button>
           </form>
 
           <p className="text-center text-sm text-ink-400 mt-5">
-            New to SVANA ERP?{' '}
-            <Link to="/signup" className="text-burgundy-800 font-medium hover:underline">Create an account</Link>
+            {t('newToSvana')}{' '}
+            <Link to="/signup" className="text-burgundy-800 font-medium hover:underline">{t('createAnAccount')}</Link>
           </p>
 
           {/* ── Demo account cards ── */}
           <div className="mt-6 border-t border-line pt-5">
-            <div className="text-xs font-semibold text-ink-500 mb-3 uppercase tracking-widest">Demo accounts — click to sign in</div>
+            <div className="text-xs font-semibold text-ink-500 mb-3 uppercase tracking-widest">{t('demoAccountsTitle')}</div>
             <div className="space-y-1.5">
               {DEMO_ACCOUNTS.map(acct => (
                 <button key={acct.login} type="button" onClick={() => fill(acct)}
@@ -199,7 +211,7 @@ export default function Login() {
                     <span className="block text-[11px] text-ink-400 font-mono">{acct.login} · {acct.pwd}</span>
                   </span>
                   {u === acct.login && (
-                    <span className="shrink-0 text-[10px] text-burgundy-800 font-semibold">selected</span>
+                    <span className="shrink-0 text-[10px] text-burgundy-800 font-semibold">{t('selectedTag')}</span>
                   )}
                 </button>
               ))}
@@ -207,7 +219,7 @@ export default function Login() {
           </div>
 
           <p className="md:hidden text-center text-[11px] text-ink-400 mt-6">
-            Built by ANAS · VASANTHRAJ · SRISAANTH · NITIN
+            {t('builtBy')}
           </p>
         </div>
       </div>
