@@ -33,7 +33,7 @@ class Report(FPDF):
         self.set_text_color(*ROSE)
         self.cell(95, 6, self.title_text)
         self.set_font("Helvetica", "I", 8)
-        self.cell(0, 6, "Engineered by Srisaanth, VasanthRaj, Nitin & Anas", align="R", ln=1)
+        self.cell(0, 6, "Engineered by ANAS, VASANTHRAJ, SRISAANTH & NITIN", align="R", ln=1)
         self.set_text_color(*INK)
         self.set_y(36)
 

@@ -502,7 +502,7 @@ export default function Artisans() {
           {parsedNote && (
             <div className="mt-3 p-3.5 rounded-xl bg-white border border-burgundy-800/25 shadow-sm space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Chip tone="info">{parsedNote.intent === 'attendance_bulk' ? 'Attendance Sheet' : 'Craft Work Log'}</Chip>
                   <span className="text-sm font-semibold text-ink-900">{parsedNote.summary}</span>
                 </div>
@@ -620,7 +620,7 @@ export default function Artisans() {
                     <div className="text-xs text-ink-500">{r.village_cluster} · {r.primary_skill}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {['Present', 'Half-Day', 'Absent'].map((st) => (
                     <button
                       key={st}
@@ -733,11 +733,11 @@ export default function Artisans() {
                   { key: 'status', label: 'Status', render: (r) => <Chip tone={PAY_TONE[r.status] || 'neutral'}>{r.status}</Chip> },
                   {
                     key: 'actions', label: '', right: true, render: (r) => (
-                      <div className="flex justify-end gap-2">
-                        <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => setSlipModal(r)}>Slip</button>
-                        <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => setUpiModal(r)}>UPI QR</button>
+                      <div className="flex justify-end gap-2 whitespace-nowrap">
+                        <button className="btn-secondary py-1 px-2.5 text-xs whitespace-nowrap" onClick={() => setSlipModal(r)}>Slip</button>
+                        <button className="btn-secondary py-1 px-2.5 text-xs whitespace-nowrap" onClick={() => setUpiModal(r)}>UPI QR</button>
                         {canPay && r.status !== 'Paid' && (
-                          <button className="btn-primary py-1 px-2.5 text-xs" onClick={() => { setPayMethod('UPI'); setPayModal(r) }}>Pay</button>
+                          <button className="btn-primary py-1 px-2.5 text-xs whitespace-nowrap" onClick={() => { setPayMethod('UPI'); setPayModal(r) }}>Pay</button>
                         )}
                       </div>
                     ),
@@ -760,7 +760,7 @@ export default function Artisans() {
                   { key: 'work_date', label: 'Date' },
                   {
                     key: 'artisan', label: 'Artisan', render: (r) => (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-ink-900">{r.artisan}</span>
                         {r.queuedOffline && <Chip tone="warning" className="text-[10px]">{t('queuedOffline')}</Chip>}
                       </div>

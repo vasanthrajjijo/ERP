@@ -88,7 +88,7 @@ export default function Signup() {
             Designed for village craft ecosystems &amp; Kottravai clusters. Your account will be activated by a system administrator.
           </p>
         </div>
-        <div className="text-rose-300/60 text-xs">Developed by Srisaanth, VasanthRaj, Nitin &amp; Anas</div>
+        <div className="text-rose-300/60 text-xs">Developed by ANAS, VASANTHRAJ, SRISAANTH &amp; NITIN</div>
       </div>
 
       {/* Form */}
@@ -133,6 +133,9 @@ export default function Signup() {
             <Link to="/login" className="text-burgundy-800 font-medium hover:underline">
               Sign in
             </Link>
+          </p>
+          <p className="md:hidden text-center text-[11px] text-ink-400 mt-6">
+            Built by ANAS · VASANTHRAJ · SRISAANTH · NITIN
           </p>
         </form>
       </div>

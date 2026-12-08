@@ -141,7 +141,7 @@ export default function Login() {
         </div>
 
         <div className="relative z-10 text-rose-300/60 text-[11px]">
-          Developed by Srisaanth, VasanthRaj, Nitin &amp; Anas · 2026
+          Developed by ANAS, VASANTHRAJ, SRISAANTH &amp; NITIN · 2026
         </div>
       </div>
 
@@ -205,6 +205,10 @@ export default function Login() {
               ))}
             </div>
           </div>
+
+          <p className="md:hidden text-center text-[11px] text-ink-400 mt-6">
+            Built by ANAS · VASANTHRAJ · SRISAANTH · NITIN
+          </p>
         </div>
       </div>
     </div>

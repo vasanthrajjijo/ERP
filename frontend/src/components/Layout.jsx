@@ -168,8 +168,7 @@ export default function Layout({ children }) {
   ].filter(Boolean)
 
   const SidebarContent = () => (
-    <div className="bg-burgundy-800 rounded-2xl h-full p-4 flex flex-col"
-      style={{ minHeight: 'calc(100vh - 2rem)' }}>
+    <div className="bg-burgundy-800 rounded-2xl h-full p-4 flex flex-col overflow-hidden">
 
       {/* Brand */}
       <div className="relative px-2 py-3 mb-4 overflow-hidden">
@@ -222,8 +221,13 @@ export default function Layout({ children }) {
           <span className="text-rose-300/70 text-xs">{dark ? 'Light mode' : 'Dark mode'}</span>
         </button>
 
-        <button onClick={() => nav('/profile')}
-          className="w-full flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-burgundy-700/40 transition text-left">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => nav('/profile')}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') nav('/profile') }}
+          className="w-full flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-burgundy-700/40 transition text-left cursor-pointer"
+        >
           {user?.photo ? (
             <img src={user.photo} alt={user.name} className="w-8 h-8 rounded-full object-cover shrink-0 ring-2 ring-rose-300/30" />
           ) : (
@@ -236,25 +240,28 @@ export default function Layout({ children }) {
             <div className="text-rose-300/50 text-[11px] truncate">{user?.role}</div>
           </div>
           <button
+            type="button"
             onClick={e => { e.stopPropagation(); logout(); nav('/login') }}
-            className="shrink-0 text-rose-400/50 hover:text-rose-200 transition"
+            className="shrink-0 text-rose-400/50 hover:text-rose-200 transition p-1"
             title="Logout"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
             </svg>
           </button>
-        </button>
+        </div>
       </div>
     </div>
   )
 
   return (
-    <div className="min-h-screen flex bg-paper-50 dark:bg-dark-900">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex bg-paper-50 dark:bg-dark-900">
 
       {/* Desktop sidebar */}
       <aside className="w-[260px] shrink-0 p-4 hidden md:block print:hidden">
-        <SidebarContent />
+        <div className="sticky top-4 h-[calc(100vh-2rem)]">
+          <SidebarContent />
+        </div>
       </aside>
 
       {/* Mobile sidebar overlay */}
@@ -262,7 +269,7 @@ export default function Layout({ children }) {
         <>
           <div className="fixed inset-0 bg-ink-900/40 backdrop-blur-sm z-40 md:hidden animate-fade-in"
             onClick={() => setMobileOpen(false)} />
-          <div className="fixed left-0 top-0 bottom-0 w-[260px] z-50 p-4 md:hidden animate-slide-in-left">
+          <div className="fixed left-0 top-0 bottom-0 w-[260px] max-w-[85vw] z-50 p-3 md:hidden animate-slide-in-left">
             <SidebarContent />
           </div>
         </>
@@ -270,135 +277,189 @@ export default function Layout({ children }) {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Topbar */}
-        <header className="print:hidden h-16 bg-paper-0/95 dark:bg-dark-800/95 backdrop-blur-sm border-b border-line dark:border-dark-500 flex items-center gap-4 px-4 sticky top-0 z-30 shadow-sm">
+        <header className="print:hidden bg-paper-0/95 dark:bg-dark-800/95 backdrop-blur-sm border-b border-line dark:border-dark-500 sticky top-0 z-30 shadow-sm">
+          <div className="h-14 sm:h-16 flex items-center gap-2 sm:gap-4 px-3 sm:px-4">
+            {/* Mobile hamburger */}
+            <button
+              id="mobile-menu-btn"
+              className="md:hidden btn-icon shrink-0"
+              onClick={() => setMobileOpen(o => !o)}
+              aria-label="Open menu"
+            >
+              <svg className="w-5 h-5 text-ink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                {mobileOpen
+                  ? <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                  : <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                }
+              </svg>
+            </button>
 
-          {/* Mobile hamburger */}
-          <button
-            id="mobile-menu-btn"
-            className="md:hidden btn-icon"
-            onClick={() => setMobileOpen(o => !o)}
-            aria-label="Open menu"
-          >
-            <svg className="w-5 h-5 text-ink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              {mobileOpen
-                ? <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                : <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-              }
-            </svg>
-          </button>
+            {/* Mobile brand */}
+            <div className="md:hidden font-display text-lg text-burgundy-800 truncate min-w-0">{t('brand')}</div>
 
-          {/* Mobile brand */}
-          <div className="md:hidden font-display text-lg text-burgundy-800">{t('brand')}</div>
+            {/* Global Search */}
+            <div className="hidden md:flex flex-1 min-w-0">
+              <GlobalSearch />
+            </div>
 
-          {/* Global Search */}
-          <div className="hidden md:flex flex-1">
-            <GlobalSearch />
+            {/* Right section */}
+            <div className="flex items-center gap-1.5 sm:gap-2 ml-auto shrink-0">
+              {/* Desktop Offline-First Field Sync Status Pill & Demo Toggle */}
+              {!isCustomer() && (
+                <div className="hidden md:flex items-center gap-1.5">
+                  <div
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
+                      offline || pendingCount > 0
+                        ? 'bg-amber-50 text-amber-800 border-amber-300'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    }`}
+                    title="Village cluster connectivity and local sync queue"
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        offline || pendingCount > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                      }`}
+                    />
+                    <span>
+                      {offline
+                        ? `${t('offlineMode')} · ${pendingCount} ${t('pendingLogs')}`
+                        : pendingCount > 0
+                          ? `${t('onlineLabel')} · ${pendingCount} ${t('pendingLogs')}`
+                          : t('onlineSynced')}
+                    </span>
+                  </div>
+                  {pendingCount > 0 && !offline && (
+                    <button
+                      type="button"
+                      onClick={handleSyncNow}
+                      disabled={syncing}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-burgundy-800 text-white hover:bg-burgundy-700 transition leading-snug whitespace-nowrap"
+                    >
+                      {syncing ? 'Syncing…' : t('syncNow')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleToggleOffline}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition leading-snug whitespace-nowrap ${
+                      simOffline
+                        ? 'bg-amber-600 text-white border-amber-600'
+                        : 'bg-paper-50 text-ink-600 border-line hover:border-amber-400'
+                    }`}
+                    title="Simulate low-connectivity rural cluster mode"
+                  >
+                    {simOffline ? t('offlineSimOn') : t('fieldOfflineSim')}
+                  </button>
+                </div>
+              )}
+
+              {/* Desktop Vernacular Language Switcher */}
+              <div className="hidden md:flex bg-paper-50 border border-line rounded-full p-0.5 text-[11px] font-semibold">
+                {[['en', 'EN'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, lbl]) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    className={`px-2 py-0.5 rounded-full transition-all ${
+                      lang === code ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:text-ink-900'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              {/* Ctrl+K hint */}
+              <div className="hidden lg:flex items-center gap-1 text-[11px] text-ink-400 mr-1">
+                <kbd className="border border-line rounded px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd>
+                <span>+</span>
+                <kbd className="border border-line rounded px-1 py-0.5 font-mono text-[10px]">K</kbd>
+              </div>
+
+              {/* Activity Center */}
+              <ActivityCenter />
+
+              <button
+                id="topbar-profile-btn"
+                onClick={() => nav('/profile')}
+                className="flex items-center gap-2 hover:bg-paper-50 dark:hover:bg-dark-700 p-1 md:pr-3 rounded-full transition-all border border-transparent hover:border-line dark:hover:border-dark-500 shrink-0"
+                title="My Profile"
+              >
+                <div className="w-8 h-8 rounded-full overflow-hidden bg-rose-200 text-burgundy-800 grid place-items-center font-display font-semibold ring-2 ring-offset-1 ring-transparent hover:ring-rose-300 transition-all shrink-0">
+                  {user?.photo
+                    ? <img src={user.photo} alt={user?.name} className="w-full h-full object-cover" />
+                    : <span className="text-sm">{user?.name?.[0] || 'U'}</span>
+                  }
+                </div>
+                <span className="text-sm font-medium hidden md:block text-ink-700 dark:text-ink-200">{user?.name}</span>
+              </button>
+              <button
+                onClick={() => { logout(); nav('/login') }}
+                className="w-9 h-9 flex items-center justify-center rounded-full text-ink-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-dark-700 transition-all border border-transparent hover:border-rose-100 dark:hover:border-dark-500 shrink-0"
+                title="Logout"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
-          {/* Right section */}
-          <div className="flex items-center gap-2 ml-auto">
-            {/* Offline-First Field Sync Status Pill & Demo Toggle */}
-            {!isCustomer() && (
-              <div className="flex items-center gap-1.5">
-                <div
-                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+          {/* Mobile Secondary Utility Bar: Connectivity + Language Switcher */}
+          <div className="md:hidden border-t border-line/60 px-3 py-1.5 flex items-center justify-between gap-2 bg-paper-50/90 overflow-x-auto no-scrollbar">
+            {!isCustomer() ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap ${
                     offline || pendingCount > 0
                       ? 'bg-amber-50 text-amber-800 border-amber-300'
                       : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                   }`}
-                  title="Village cluster connectivity and local sync queue"
                 >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      offline || pendingCount > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
-                    }`}
-                  />
-                  <span>
-                    {offline
-                      ? `${t('offlineMode')} · ${pendingCount} ${t('pendingLogs')}`
-                      : pendingCount > 0
-                        ? `${t('onlineLabel')} · ${pendingCount} ${t('pendingLogs')}`
-                        : t('onlineSynced')}
-                  </span>
-                </div>
+                  <span className={`w-1.5 h-1.5 rounded-full ${offline || pendingCount > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                  {offline ? `${t('offlineMode')} (${pendingCount})` : pendingCount > 0 ? `${pendingCount} ${t('pendingLogs')}` : t('onlineSynced')}
+                </span>
                 {pendingCount > 0 && !offline && (
                   <button
                     type="button"
                     onClick={handleSyncNow}
                     disabled={syncing}
-                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-burgundy-800 text-white hover:bg-burgundy-700 transition leading-snug"
+                    className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-burgundy-800 text-white whitespace-nowrap"
                   >
-                    {syncing ? 'Syncing…' : t('syncNow')}
+                    {syncing ? '…' : t('syncNow')}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handleToggleOffline}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition leading-snug ${
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap ${
                     simOffline
                       ? 'bg-amber-600 text-white border-amber-600'
-                      : 'bg-paper-50 text-ink-600 border-line hover:border-amber-400'
+                      : 'bg-white text-ink-600 border-line'
                   }`}
-                  title="Simulate low-connectivity rural cluster mode"
                 >
                   {simOffline ? t('offlineSimOn') : t('fieldOfflineSim')}
                 </button>
               </div>
-            )}
-
-            {/* Vernacular Language Switcher */}
-            <div className="flex bg-paper-50 border border-line rounded-full p-0.5 text-[11px] font-semibold">
+            ) : <div />}
+            <div className="flex bg-white border border-line rounded-full p-0.5 text-[10px] font-semibold shrink-0 ml-auto">
               {[['en', 'EN'], ['ta', 'தமிழ்'], ['hi', 'हिन्दी']].map(([code, lbl]) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`px-2 py-0.5 rounded-full transition-all ${
-                    lang === code ? 'bg-burgundy-800 text-white' : 'text-ink-500 hover:text-ink-900'
+                  className={`px-2 py-0.5 rounded-full transition-all whitespace-nowrap ${
+                    lang === code ? 'bg-burgundy-800 text-white' : 'text-ink-500'
                   }`}
                 >
                   {lbl}
                 </button>
               ))}
             </div>
-            {/* Ctrl+K hint */}
-            <div className="hidden lg:flex items-center gap-1 text-[11px] text-ink-400 mr-2">
-              <kbd className="border border-line rounded px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd>
-              <span>+</span>
-              <kbd className="border border-line rounded px-1 py-0.5 font-mono text-[10px]">K</kbd>
-            </div>
-
-            {/* Activity Center */}
-            <ActivityCenter />
-
-            <button
-              id="topbar-profile-btn"
-              onClick={() => nav('/profile')}
-              className="flex items-center gap-2 hover:bg-paper-50 dark:hover:bg-dark-700 p-1 pr-3 rounded-full transition-all border border-transparent hover:border-line dark:hover:border-dark-500"
-              title="My Profile"
-            >
-              <div className="w-8 h-8 rounded-full overflow-hidden bg-rose-200 text-burgundy-800 grid place-items-center font-display font-semibold ring-2 ring-offset-1 ring-transparent hover:ring-rose-300 transition-all">
-                {user?.photo
-                  ? <img src={user.photo} alt={user?.name} className="w-full h-full object-cover" />
-                  : <span className="text-sm">{user?.name?.[0] || 'U'}</span>
-                }
-              </div>
-              <span className="text-sm font-medium hidden md:block text-ink-700 dark:text-ink-200">{user?.name}</span>
-            </button>
-            <button
-              onClick={() => { logout(); nav('/login') }}
-              className="w-9 h-9 flex items-center justify-center rounded-full text-ink-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-dark-700 transition-all border border-transparent hover:border-rose-100 dark:hover:border-dark-500"
-              title="Logout"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-              </svg>
-            </button>
           </div>
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-4 md:p-6 max-w-[1400px] mx-auto w-full">
+        <main className="flex-1 min-w-0 p-3 sm:p-4 md:p-6 max-w-[1400px] mx-auto w-full">
           {children}
         </main>
       </div>

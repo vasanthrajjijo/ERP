@@ -109,7 +109,7 @@ export default function ActivityCenter() {
 
       {/* Dropdown panel */}
       {open && (
-        <div className="absolute right-0 top-12 w-[380px] card shadow-card-lg z-50 animate-slide-down overflow-hidden">
+        <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-12 sm:w-[380px] card shadow-card-lg z-50 animate-slide-down overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-line bg-paper-50">
             <div className="flex items-center gap-2">

@@ -41,12 +41,12 @@ export function PageHeader({ title, subtitle, actions, breadcrumb }) {
           ))}
         </div>
       )}
-      <div className="flex items-end justify-between flex-wrap gap-3">
-        <div>
-          {subtitle && <div className="eyebrow mb-2">{subtitle}</div>}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="min-w-0">
+          {subtitle && <div className="eyebrow mb-1.5">{subtitle}</div>}
           <h1 className="page-title">{title}</h1>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">{actions}</div>
+        {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
       </div>
     </div>
   )
@@ -174,14 +174,14 @@ export function StatCard({ label, value, icon, tone = 'neutral', trend, trendLab
   return (
     <div className={`stat-card ${onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''}`} onClick={onClick}>
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="text-[13px] text-ink-400 font-medium mb-1">{label}</div>
-          <div className={`font-display text-3xl font-semibold leading-none ${tones[tone] || tones.neutral}`}>{value}</div>
+        <div className="min-w-0 flex-1">
+          <div className="text-xs sm:text-[13px] text-ink-400 font-medium mb-1 leading-snug">{label}</div>
+          <div className={`font-display text-2xl sm:text-3xl font-semibold leading-none break-words ${tones[tone] || tones.neutral}`}>{value}</div>
           {sub && <div className="text-xs text-ink-400 mt-1">{sub}</div>}
         </div>
         {icon && (
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${bgTones[tone] || bgTones.neutral}`}>
-            <span className={`text-lg ${tones[tone]}`}>{icon}</span>
+          <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${bgTones[tone] || bgTones.neutral}`}>
+            <span className={`text-base sm:text-lg leading-none ${tones[tone]}`}>{icon}</span>
           </div>
         )}
       </div>
@@ -221,7 +221,7 @@ export function CircularProgress({ value, max = 100, size = 80, strokeWidth = 6,
   const offset = c - (pct / 100) * c
   const colors = { brand: '#501B24', success: '#5B7355', warning: '#B07B3E', danger: '#9B3B3B', info: '#4A6275' }
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+    <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle cx={size/2} cy={size/2} r={r} stroke="#F3E5E8" strokeWidth={strokeWidth} fill="none" />
         <circle cx={size/2} cy={size/2} r={r} stroke={colors[tone] || colors.brand} strokeWidth={strokeWidth}
@@ -351,9 +351,9 @@ export function Toast({ message, tone = 'success', onClose }) {
     info:    'bg-info-bg border-info/30 text-info',
   }
   return (
-    <div className={`fixed bottom-6 right-6 z-[200] flex items-center gap-3 px-4 py-3 rounded-xl border shadow-card-lg animate-notification-in ${colors[tone]}`}>
+    <div className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 sm:max-w-sm z-[200] flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-card-lg animate-notification-in ${colors[tone]}`}>
       <span className="text-sm font-medium">{message}</span>
-      {onClose && <button onClick={onClose} className="opacity-60 hover:opacity-100 ml-1">✕</button>}
+      {onClose && <button onClick={onClose} className="opacity-60 hover:opacity-100 ml-1 shrink-0">✕</button>}
     </div>
   )
 }

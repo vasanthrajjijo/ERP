@@ -4,7 +4,7 @@ const STRINGS = {
   en: {
     brand: 'SVANA ERP',
     subBrand: 'Rural Artisan OS',
-    builtBy: 'Built by Srisaanth · VasanthRaj · Nitin · Anas',
+    builtBy: 'Built by ANAS · VASANTHRAJ · SRISAANTH · NITIN',
     Dashboard: 'Dashboard',
     'Sale Orders': 'Orders',
     'Purchase Orders': 'Materials & PO',
@@ -131,7 +131,7 @@ const STRINGS = {
   ta: {
     brand: 'ஸ்வனா ERP',
     subBrand: 'கிராமிய கைவினை தளம்',
-    builtBy: 'உருவாக்கம்: Srisaanth · VasanthRaj · Nitin · Anas',
+    builtBy: 'உருவாக்கம்: ANAS · VASANTHRAJ · SRISAANTH · NITIN',
     Dashboard: 'முகப்பு',
     'Sale Orders': 'ஆர்டர்கள்',
     'Purchase Orders': 'மூலப்பொருள் PO',
@@ -254,7 +254,7 @@ const STRINGS = {
   hi: {
     brand: 'स्वना ERP',
     subBrand: 'ग्रामीण कारीगर OS',
-    builtBy: 'निर्माता: Srisaanth · VasanthRaj · Nitin · Anas',
+    builtBy: 'निर्माता: ANAS · VASANTHRAJ · SRISAANTH · NITIN',
     Dashboard: 'डैशबोर्ड',
     'Sale Orders': 'ऑर्डर',
     'Purchase Orders': 'कच्चा माल PO',

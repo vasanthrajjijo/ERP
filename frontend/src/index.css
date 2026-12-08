@@ -32,6 +32,11 @@
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   body {
     @apply bg-paper-50 text-ink-900 font-sans antialiased;
     transition: background-color 0.3s ease, color 0.3s ease;
@@ -82,8 +87,8 @@
   .th            { @apply text-left text-[12px] font-semibold text-ink-400 uppercase tracking-[0.06em] px-4 py-3; }
   .td            { @apply px-4 py-3 text-sm; }
   .mono          { @apply font-mono text-[13px]; }
-  .page-title    { @apply font-display text-3xl text-ink-900 leading-tight; }
-  .section-title { @apply font-display text-xl text-ink-900; }
+  .page-title    { @apply font-display text-2xl sm:text-3xl text-ink-900 leading-tight break-words; }
+  .section-title { @apply font-display text-lg sm:text-xl text-ink-900; }
 
   /* Status / ERP semantic colors */
   .status-success { @apply bg-success-bg text-success; }
